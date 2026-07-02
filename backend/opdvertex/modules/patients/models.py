@@ -53,8 +53,10 @@ class Booking(Base):
     # clock_timestamp() (not now()) so FIFO ordering is correct even when multiple
     # bookings are created within the same DB transaction (now() is frozen per-transaction).
     booked_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp(), nullable=False)
+    # onupdate uses clock_timestamp() for the same reason as booked_at: it's used
+    # to order the in-consultation call list, so it must not be frozen per-transaction.
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        server_default=func.now(), onupdate=func.clock_timestamp(), nullable=False
     )
 
     patient: Mapped["Patient"] = relationship(back_populates="bookings")

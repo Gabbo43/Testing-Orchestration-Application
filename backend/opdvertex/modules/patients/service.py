@@ -4,7 +4,17 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from opdvertex.modules.patients import repository
-from opdvertex.modules.patients.schemas import BookingCreate, BookingOut, QueueOut
+from opdvertex.modules.patients.schemas import (
+    BookingCreate,
+    BookingOut,
+    ConsultationOut,
+    ConsultationsOut,
+    QueueOut,
+)
+
+
+class NoPatientWaitingError(Exception):
+    pass
 
 
 def compute_fifo_position(entries: list[tuple[uuid.UUID, datetime]], target_id: uuid.UUID) -> int:
@@ -55,3 +65,37 @@ def get_queue(db: Session) -> QueueOut:
         for booking, patient, position in rows
     ]
     return QueueOut(count=len(entries), entries=entries)
+
+
+def call_next_patient(db: Session) -> ConsultationOut:
+    next_up = repository.get_next_waiting_booking(db)
+    if next_up is None:
+        raise NoPatientWaitingError("No patients waiting.")
+    booking, patient = next_up
+    repository.start_consultation(db, booking)
+    db.commit()
+    db.refresh(booking)
+    return ConsultationOut(
+        booking_id=booking.id,
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        reason_for_visit=booking.reason_for_visit,
+        status=booking.status,
+        called_at=booking.updated_at,
+    )
+
+
+def get_consultations(db: Session) -> ConsultationsOut:
+    rows = repository.get_in_consultation(db)
+    entries = [
+        ConsultationOut(
+            booking_id=booking.id,
+            patient_id=patient.id,
+            full_name=patient.full_name,
+            reason_for_visit=booking.reason_for_visit,
+            status=booking.status,
+            called_at=booking.updated_at,
+        )
+        for booking, patient in rows
+    ]
+    return ConsultationsOut(count=len(entries), entries=entries)

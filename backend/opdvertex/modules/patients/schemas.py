@@ -31,3 +31,17 @@ class BookingOut(BaseModel):
 class QueueOut(BaseModel):
     count: int
     entries: list[BookingOut]
+
+
+class ConsultationOut(BaseModel):
+    booking_id: uuid.UUID
+    patient_id: uuid.UUID
+    full_name: str
+    reason_for_visit: str
+    status: str
+    called_at: datetime
+
+
+class ConsultationsOut(BaseModel):
+    count: int
+    entries: list[ConsultationOut]

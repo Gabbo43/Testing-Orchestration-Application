@@ -1,9 +1,15 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
 from opdvertex.modules.patients import service
-from opdvertex.modules.patients.schemas import BookingCreate, BookingOut, QueueOut
+from opdvertex.modules.patients.schemas import (
+    BookingCreate,
+    BookingOut,
+    ConsultationOut,
+    ConsultationsOut,
+    QueueOut,
+)
 
 router = APIRouter(prefix="/api", tags=["patients"])
 
@@ -16,3 +22,16 @@ def create_booking(payload: BookingCreate, db: Session = Depends(get_db)) -> Boo
 @router.get("/queue", response_model=QueueOut)
 def read_queue(db: Session = Depends(get_db)) -> QueueOut:
     return service.get_queue(db)
+
+
+@router.post("/queue/call-next", response_model=ConsultationOut)
+def call_next(db: Session = Depends(get_db)) -> ConsultationOut:
+    try:
+        return service.call_next_patient(db)
+    except service.NoPatientWaitingError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/consultations", response_model=ConsultationsOut)
+def read_consultations(db: Session = Depends(get_db)) -> ConsultationsOut:
+    return service.get_consultations(db)

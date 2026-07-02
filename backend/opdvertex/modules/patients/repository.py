@@ -4,7 +4,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from opdvertex.modules.patients.models import WAITING, Booking, Patient
+from opdvertex.modules.patients.models import IN_CONSULTATION, WAITING, Booking, Patient
 
 
 def create_patient(
@@ -54,3 +54,33 @@ def get_queue_position(db: Session, booking_id: uuid.UUID) -> int | None:
         if booking.id == booking_id:
             return position
     return None
+
+
+def get_next_waiting_booking(db: Session) -> tuple[Booking, Patient] | None:
+    """The booking at the front of the FIFO waiting queue, or None if empty."""
+    stmt = (
+        select(Booking, Patient)
+        .join(Patient, Patient.id == Booking.patient_id)
+        .where(Booking.status == WAITING)
+        .order_by(Booking.booked_at, Booking.id)
+        .limit(1)
+    )
+    row = db.execute(stmt).first()
+    return (row[0], row[1]) if row else None
+
+
+def start_consultation(db: Session, booking: Booking) -> Booking:
+    booking.status = IN_CONSULTATION
+    db.flush()
+    return booking
+
+
+def get_in_consultation(db: Session) -> list[tuple[Booking, Patient]]:
+    """(booking, patient) for all bookings currently in consultation, in call order."""
+    stmt = (
+        select(Booking, Patient)
+        .join(Patient, Patient.id == Booking.patient_id)
+        .where(Booking.status == IN_CONSULTATION)
+        .order_by(Booking.updated_at, Booking.id)
+    )
+    return list(db.execute(stmt).all())

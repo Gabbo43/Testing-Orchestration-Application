@@ -3,6 +3,9 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
+  // Specs share a real backend/DB with no per-test reset, so cross-file runs
+  // must be serialized too, not just tests within one file.
+  workers: 1,
   retries: 0,
   use: {
     baseURL: "http://localhost:5173",
