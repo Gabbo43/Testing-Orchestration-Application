@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     mongo_url: str = "mongodb://localhost:27017"
     mongo_db_name: str = "opdvertex"
     transcription_service_url: str = "http://transcription:8000"
+    summarization_service_url: str = "http://summarization:8000"
 
     @property
     def cors_origin_list(self) -> list[str]:

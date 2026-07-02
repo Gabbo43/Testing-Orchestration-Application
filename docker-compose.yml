@@ -40,6 +40,34 @@ services:
       retries: 20
       start_period: 30s
 
+  ollama:
+    build: ./ollama
+    environment:
+      LLM_MODEL: llama3.2:3b
+    volumes:
+      - ollamadata:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list | grep -q \"$${LLM_MODEL}\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  summarization:
+    build: ./summarization
+    environment:
+      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: llama3.2:3b
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   backend:
     build: ./backend
     environment:
@@ -51,6 +79,7 @@ services:
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB_NAME: opdvertex
       TRANSCRIPTION_SERVICE_URL: http://transcription:8000
+      SUMMARIZATION_SERVICE_URL: http://summarization:8000
     ports:
       - "8000:8000"
     depends_on:
@@ -60,7 +89,10 @@ services:
         condition: service_healthy
       transcription:
         condition: service_healthy
+      summarization:
+        condition: service_healthy
 
 volumes:
   pgdata:
   mongodata:
+  ollamadata:

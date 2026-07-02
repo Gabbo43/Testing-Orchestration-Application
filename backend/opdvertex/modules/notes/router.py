@@ -1,0 +1,45 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from pymongo.database import Database
+
+from opdvertex.core.mongo import get_mongo_db
+from opdvertex.modules.auth.dependencies import require_role
+from opdvertex.modules.auth.models import DOCTOR, User
+from opdvertex.modules.notes import service
+from opdvertex.modules.notes.client import SummarizationClient, SummarizationServiceError
+from opdvertex.modules.notes.schemas import NoteOut
+from opdvertex.modules.transcripts.service import TranscriptNotFoundError
+
+router = APIRouter(prefix="/api/consultations", tags=["notes"])
+
+
+def get_summarization_client() -> SummarizationClient:
+    return SummarizationClient()
+
+
+@router.post("/{booking_id}/note", response_model=NoteOut)
+def generate_note(
+    booking_id: uuid.UUID,
+    mongo_db: Database = Depends(get_mongo_db),
+    client: SummarizationClient = Depends(get_summarization_client),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> NoteOut:
+    try:
+        return service.create_note(mongo_db, client, booking_id)
+    except TranscriptNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SummarizationServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/{booking_id}/note", response_model=NoteOut)
+def read_note(
+    booking_id: uuid.UUID,
+    mongo_db: Database = Depends(get_mongo_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> NoteOut:
+    try:
+        return service.get_note(mongo_db, booking_id)
+    except service.NoteNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

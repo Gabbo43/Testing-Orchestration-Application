@@ -98,6 +98,16 @@ export interface TranscriptOut {
   updated_at: string;
 }
 
+export interface NoteOut {
+  booking_id: string;
+  history: string;
+  examination: string;
+  diagnosis: string;
+  medications: string[];
+  created_at: string;
+  updated_at: string;
+}
+
 export class ApiError extends Error {
   detail?: unknown;
 
@@ -255,6 +265,30 @@ export async function postTranscript(bookingId: string, audio: Blob): Promise<Tr
   const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/transcript`, {
     method: "POST",
     body: formData,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getNote(bookingId: string): Promise<NoteOut | null> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/note`, {
+    credentials: "include",
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function postNote(bookingId: string): Promise<NoteOut> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/note`, {
+    method: "POST",
     credentials: "include",
   });
   if (!response.ok) {

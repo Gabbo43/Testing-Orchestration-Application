@@ -46,4 +46,15 @@ test("doctor can open a consultation, record, and see a transcript state after s
   // service here - content isn't asserted (the fake device emits a synthetic
   // pattern, not real speech), only that some transcript state now exists.
   await expect(page.getByText("No transcript yet.")).not.toBeVisible({ timeout: 30_000 });
+
+  // Note generation is auto-triggered right after the transcript appears and
+  // goes through the real (CPU-only) local LLM - slower than transcription,
+  // and not content-asserted for the same reason (synthetic audio in, no
+  // claim about clinical accuracy), only that generation completes. Wait
+  // directly for the finished-note heading rather than for "No note yet."
+  // to disappear - that text vanishes the instant generation *starts*
+  // ("Generating note..." replaces it immediately), not when it finishes.
+  await expect(page.getByRole("heading", { name: "Draft Prescription" })).toBeVisible({
+    timeout: 90_000,
+  });
 });

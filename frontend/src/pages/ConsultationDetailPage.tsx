@@ -3,38 +3,65 @@ import { Link, useParams } from "react-router-dom";
 import {
   ApiError,
   getBooking,
+  getNote,
   getTranscript,
+  postNote,
   postTranscript,
   type BookingDetailOut,
+  type NoteOut,
   type TranscriptOut,
 } from "../api/client";
 
 type RecordingState = "idle" | "recording" | "uploading";
+type NoteState = "idle" | "generating";
 
 export default function ConsultationDetailPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const [booking, setBooking] = useState<BookingDetailOut | null>(null);
   const [transcript, setTranscript] = useState<TranscriptOut | null>(null);
+  const [note, setNote] = useState<NoteOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recordingState, setRecordingState] = useState<RecordingState>("idle");
+  const [noteState, setNoteState] = useState<NoteState>("idle");
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  const generateNote = useCallback(async () => {
+    if (!bookingId) return;
+    setNoteState("generating");
+    try {
+      const result = await postNote(bookingId);
+      setNote(result);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to generate the note.");
+    } finally {
+      setNoteState("idle");
+    }
+  }, [bookingId]);
 
   const load = useCallback(async () => {
     if (!bookingId) return;
     setError(null);
     try {
-      const [bookingResult, transcriptResult] = await Promise.all([
+      const [bookingResult, transcriptResult, noteResult] = await Promise.all([
         getBooking(bookingId),
         getTranscript(bookingId),
+        getNote(bookingId),
       ]);
       setBooking(bookingResult);
       setTranscript(transcriptResult);
+      setNote(noteResult);
+      // Self-heal: if a transcript exists but no note was ever generated
+      // (e.g. the tab closed before the auto-triggered request went out),
+      // fire it now instead of leaving the doctor with no way to get one.
+      if (transcriptResult && !noteResult) {
+        void generateNote();
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load the consultation.");
     }
-  }, [bookingId]);
+  }, [bookingId, generateNote]);
 
   useEffect(() => {
     load();
@@ -71,6 +98,7 @@ export default function ConsultationDetailPage() {
     try {
       const result = await postTranscript(bookingId, audio);
       setTranscript(result);
+      void generateNote();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to transcribe the recording.");
     } finally {
@@ -115,6 +143,33 @@ export default function ConsultationDetailPage() {
 
       <h2>Transcript</h2>
       {transcript ? <p>{transcript.text}</p> : <p>No transcript yet.</p>}
+
+      <h2>Clinical Note</h2>
+      {noteState === "generating" && <p>Generating note...</p>}
+      {noteState === "idle" && !note && <p>No note yet.</p>}
+      {note && (
+        <div>
+          <p>
+            <em>AI-generated draft — review before use.</em>
+          </p>
+          <h3>History</h3>
+          <p>{note.history || "—"}</p>
+          <h3>Examination</h3>
+          <p>{note.examination || "—"}</p>
+          <h3>Diagnosis</h3>
+          <p>{note.diagnosis || "—"}</p>
+          <h3>Draft Prescription</h3>
+          {note.medications.length > 0 ? (
+            <ul>
+              {note.medications.map((medication, index) => (
+                <li key={index}>{medication}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>No medications suggested.</p>
+          )}
+        </div>
+      )}
     </main>
   );
 }

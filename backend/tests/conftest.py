@@ -67,6 +67,7 @@ def mongo_db(mongo_client):
         yield db
     finally:
         db.transcripts.delete_many({})
+        db.notes.delete_many({})
 
 
 @pytest.fixture

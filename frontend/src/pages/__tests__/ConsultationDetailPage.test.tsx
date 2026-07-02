@@ -14,6 +14,16 @@ const booking = {
   booked_at: "2026-07-02T09:00:00Z",
 };
 
+const fakeNote = {
+  booking_id: "b1",
+  history: "3-day cough.",
+  examination: "Chest clear.",
+  diagnosis: "Viral URI.",
+  medications: ["Paracetamol 500mg PRN"],
+  created_at: "2026-07-02T09:05:00Z",
+  updated_at: "2026-07-02T09:05:00Z",
+};
+
 class FakeMediaRecorder {
   static instances: FakeMediaRecorder[] = [];
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
@@ -66,11 +76,13 @@ describe("ConsultationDetailPage", () => {
   it("shows the booking header and 'No transcript yet' when none exists", async () => {
     vi.spyOn(api, "getBooking").mockResolvedValue(booking);
     vi.spyOn(api, "getTranscript").mockResolvedValue(null);
+    vi.spyOn(api, "getNote").mockResolvedValue(null);
 
     renderPage();
 
     expect(await screen.findByText("Jane Doe", { exact: false })).toBeInTheDocument();
     expect(await screen.findByText("No transcript yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No note yet.")).toBeInTheDocument();
   });
 
   it("shows an existing transcript when one already exists", async () => {
@@ -81,6 +93,9 @@ describe("ConsultationDetailPage", () => {
       created_at: "2026-07-02T09:00:00Z",
       updated_at: "2026-07-02T09:00:00Z",
     });
+    // Note already exists too, so the self-heal auto-generation path (a
+    // transcript with no note yet) doesn't fire in this test.
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNote);
 
     renderPage();
 
@@ -90,12 +105,14 @@ describe("ConsultationDetailPage", () => {
   it("records and uploads audio, then displays the returned transcript", async () => {
     vi.spyOn(api, "getBooking").mockResolvedValue(booking);
     vi.spyOn(api, "getTranscript").mockResolvedValue(null);
+    vi.spyOn(api, "getNote").mockResolvedValue(null);
     const postTranscriptSpy = vi.spyOn(api, "postTranscript").mockResolvedValue({
       booking_id: "b1",
       text: "Transcribed text.",
       created_at: "2026-07-02T09:05:00Z",
       updated_at: "2026-07-02T09:05:00Z",
     });
+    vi.spyOn(api, "postNote").mockResolvedValue(fakeNote);
 
     const user = userEvent.setup();
     renderPage();
@@ -109,5 +126,66 @@ describe("ConsultationDetailPage", () => {
       expect(postTranscriptSpy).toHaveBeenCalledWith("b1", expect.any(Blob));
     });
     expect(await screen.findByText("Transcribed text.")).toBeInTheDocument();
+  });
+
+  it("auto-generates a note after transcript upload, with no button click", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue(null);
+    vi.spyOn(api, "getNote").mockResolvedValue(null);
+    vi.spyOn(api, "postTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Transcribed text.",
+      created_at: "2026-07-02T09:05:00Z",
+      updated_at: "2026-07-02T09:05:00Z",
+    });
+    const postNoteSpy = vi.spyOn(api, "postNote").mockResolvedValue(fakeNote);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /start recording/i }));
+    await user.click(screen.getByRole("button", { name: /stop recording/i }));
+
+    await waitFor(() => {
+      expect(postNoteSpy).toHaveBeenCalledWith("b1");
+    });
+    expect(await screen.findByText("Viral URI.")).toBeInTheDocument();
+    expect(await screen.findByText("Paracetamol 500mg PRN")).toBeInTheDocument();
+  });
+
+  it("auto-generates a note on mount when a transcript exists but no note yet", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(null);
+    const postNoteSpy = vi.spyOn(api, "postNote").mockResolvedValue(fakeNote);
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(postNoteSpy).toHaveBeenCalledWith("b1");
+    });
+    expect(await screen.findByText("Viral URI.")).toBeInTheDocument();
+  });
+
+  it("shows an existing note without re-generating", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNote);
+    const postNoteSpy = vi.spyOn(api, "postNote");
+
+    renderPage();
+
+    expect(await screen.findByText("Viral URI.")).toBeInTheDocument();
+    expect(postNoteSpy).not.toHaveBeenCalled();
   });
 });
