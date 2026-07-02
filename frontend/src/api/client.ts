@@ -37,6 +37,33 @@ export interface ConsultationsOut {
   entries: ConsultationOut[];
 }
 
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginOut {
+  email: string;
+  role: string;
+}
+
+export interface MeOut {
+  email: string;
+  role: string;
+}
+
+export interface UserCreate {
+  email: string;
+  password: string;
+  role: "admin" | "doctor";
+}
+
+export interface UserOut {
+  id: string;
+  email: string;
+  role: string;
+}
+
 export class ApiError extends Error {
   detail?: unknown;
 
@@ -88,6 +115,50 @@ export async function callNextPatient(): Promise<ConsultationOut> {
 
 export async function getConsultations(): Promise<ConsultationsOut> {
   const response = await fetch(`${API_BASE_URL}/api/consultations`);
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function login(payload: LoginRequest): Promise<LoginOut> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function logout(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+}
+
+export async function getCurrentUser(): Promise<MeOut> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: "include" });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function createUser(payload: UserCreate): Promise<UserOut> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }

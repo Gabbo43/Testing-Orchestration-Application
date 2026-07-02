@@ -20,6 +20,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://opdvertex:opdvertex@db:5432/opdvertex
       CORS_ORIGINS: http://localhost:5173
+      BOOTSTRAP_ADMIN_EMAIL: admin@opdvertex.com
+      BOOTSTRAP_ADMIN_PASSWORD: dev-admin-password
+      COOKIE_SECURE: "false"
     ports:
       - "8000:8000"
     depends_on:

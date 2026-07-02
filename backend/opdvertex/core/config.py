@@ -6,6 +6,12 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://opdvertex:opdvertex@localhost:5432/opdvertex"
     cors_origins: str = "http://localhost:5173"
+    # NOT ".local" - pydantic's EmailStr (email-validator) rejects .local as
+    # an IANA special-use reserved TLD, which would make this seeded account
+    # unable to log in through the API's own validation.
+    bootstrap_admin_email: str = "admin@opdvertex.com"
+    bootstrap_admin_password: str | None = None
+    cookie_secure: bool = False
 
     @property
     def cors_origin_list(self) -> list[str]:

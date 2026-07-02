@@ -1,0 +1,28 @@
+import { test, expect } from "@playwright/test";
+
+const BOOTSTRAP_ADMIN_EMAIL = "admin@opdvertex.com";
+const BOOTSTRAP_ADMIN_PASSWORD = "dev-admin-password";
+
+test("logging in with the wrong password shows a generic error and stays on /login", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(BOOTSTRAP_ADMIN_EMAIL);
+  await page.getByLabel("Password").fill("not-the-right-password");
+  await page.getByRole("button", { name: /log in/i }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("Invalid email or password.");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("logging in with the seeded bootstrap admin redirects to the booking portal", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(BOOTSTRAP_ADMIN_EMAIL);
+  await page.getByLabel("Password").fill(BOOTSTRAP_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: /log in/i }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: /book a patient/i })).toBeVisible();
+});

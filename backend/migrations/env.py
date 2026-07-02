@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from opdvertex.core.config import settings
 from opdvertex.core.database import Base
+from opdvertex.modules.auth import models as auth_models  # noqa: F401  (registers tables on Base.metadata)
 from opdvertex.modules.patients import models  # noqa: F401  (registers tables on Base.metadata)
 
 config = context.config
