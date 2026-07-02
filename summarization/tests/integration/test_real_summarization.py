@@ -29,3 +29,21 @@ def test_real_llm_produces_structured_note():
     assert isinstance(result["examination"], str)
     assert isinstance(result["diagnosis"], str)
     assert isinstance(result["medications"], list)
+    assert isinstance(result["suggestions"], list)
+
+
+@pytest.mark.skipif(not _ollama_reachable(), reason="No local Ollama reachable at LLM_BASE_URL")
+def test_real_llm_flags_a_clear_standard_of_care_omission():
+    """Best-effort check that an obvious, undiscussed gap gets flagged at all -
+    not a claim about exact wording, which a small local model can't guarantee."""
+    client = LLMClient()
+    transcript = (
+        "Doctor: What brings you in today? "
+        "Patient: I've had a chronic cough for the past two months, it just won't go away. "
+        "Doctor: Any fever or weight loss? "
+        "Patient: No, none of that."
+    )
+
+    result = client.generate_note(transcript)
+
+    assert len(result["suggestions"]) > 0

@@ -20,8 +20,16 @@ const fakeNote = {
   examination: "Chest clear.",
   diagnosis: "Viral URI.",
   medications: ["Paracetamol 500mg PRN"],
+  suggestions: [],
   created_at: "2026-07-02T09:05:00Z",
   updated_at: "2026-07-02T09:05:00Z",
+};
+
+const fakeNoteWithSuggestion = {
+  ...fakeNote,
+  suggestions: [
+    { id: "s1", text: "Consider ordering a Chest X-Ray.", status: "pending" as const },
+  ],
 };
 
 class FakeMediaRecorder {
@@ -187,5 +195,96 @@ describe("ConsultationDetailPage", () => {
 
     expect(await screen.findByText("Viral URI.")).toBeInTheDocument();
     expect(postNoteSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows a pending suggestion with an AI Suggestion label and Accept/Reject buttons", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNoteWithSuggestion);
+
+    renderPage();
+
+    expect(await screen.findByText("AI Suggestion")).toBeInTheDocument();
+    expect(await screen.findByText("Consider ordering a Chest X-Ray.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /accept/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /reject/i })).toBeInTheDocument();
+  });
+
+  it("accepting a suggestion updates the diagnosis and hides the buttons", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNoteWithSuggestion);
+    const resolveSpy = vi.spyOn(api, "resolveSuggestion").mockResolvedValue({
+      ...fakeNoteWithSuggestion,
+      diagnosis: "Viral URI.\nConsider ordering a Chest X-Ray.",
+      suggestions: [{ ...fakeNoteWithSuggestion.suggestions[0], status: "accepted" }],
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /accept/i }));
+
+    expect(resolveSpy).toHaveBeenCalledWith("b1", "s1", true);
+    expect(await screen.findByText("Accepted")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /accept/i })).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/Viral URI\.\s+Consider ordering a Chest X-Ray\./)
+    ).toBeInTheDocument();
+  });
+
+  it("rejecting a suggestion leaves the diagnosis unchanged and hides the buttons", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNoteWithSuggestion);
+    const resolveSpy = vi.spyOn(api, "resolveSuggestion").mockResolvedValue({
+      ...fakeNoteWithSuggestion,
+      suggestions: [{ ...fakeNoteWithSuggestion.suggestions[0], status: "rejected" }],
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /reject/i }));
+
+    expect(resolveSpy).toHaveBeenCalledWith("b1", "s1", false);
+    expect(await screen.findByText("Rejected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reject/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Viral URI.")).toBeInTheDocument();
+  });
+
+  it("shows an already-resolved suggestion's state directly, with no buttons", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue({
+      ...fakeNoteWithSuggestion,
+      suggestions: [{ ...fakeNoteWithSuggestion.suggestions[0], status: "accepted" }],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText("Accepted")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /accept/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reject/i })).not.toBeInTheDocument();
   });
 });

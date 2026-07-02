@@ -8,7 +8,7 @@ from opdvertex.modules.auth.dependencies import require_role
 from opdvertex.modules.auth.models import DOCTOR, User
 from opdvertex.modules.notes import service
 from opdvertex.modules.notes.client import SummarizationClient, SummarizationServiceError
-from opdvertex.modules.notes.schemas import NoteOut
+from opdvertex.modules.notes.schemas import NoteOut, ResolveSuggestionRequest
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
 
 router = APIRouter(prefix="/api/consultations", tags=["notes"])
@@ -42,4 +42,18 @@ def read_note(
     try:
         return service.get_note(mongo_db, booking_id)
     except service.NoteNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch("/{booking_id}/note/suggestions/{suggestion_id}", response_model=NoteOut)
+def resolve_suggestion(
+    booking_id: uuid.UUID,
+    suggestion_id: str,
+    payload: ResolveSuggestionRequest,
+    mongo_db: Database = Depends(get_mongo_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> NoteOut:
+    try:
+        return service.resolve_suggestion(mongo_db, booking_id, suggestion_id, payload.accept)
+    except service.SuggestionNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

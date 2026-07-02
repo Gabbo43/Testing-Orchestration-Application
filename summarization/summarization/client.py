@@ -5,7 +5,7 @@ import httpx
 from summarization.config import settings
 from summarization.prompts import RETRY_SUFFIX, SYSTEM_PROMPT, build_user_prompt
 
-REQUIRED_KEYS = ("history", "examination", "diagnosis", "medications")
+REQUIRED_KEYS = ("history", "examination", "diagnosis", "medications", "suggestions")
 
 
 class SummarizationError(Exception):
@@ -20,6 +20,8 @@ def _validate(data: dict) -> dict:
             raise ValueError(f"missing key: {key}")
     if not isinstance(data["medications"], list):
         raise ValueError("medications must be a list")
+    if not isinstance(data["suggestions"], list):
+        raise ValueError("suggestions must be a list")
     return data
 
 

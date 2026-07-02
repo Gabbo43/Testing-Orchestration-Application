@@ -57,4 +57,10 @@ test("doctor can open a consultation, record, and see a transcript state after s
   await expect(page.getByRole("heading", { name: "Draft Prescription" })).toBeVisible({
     timeout: 90_000,
   });
+
+  // Clinical Alerts are generated in the same LLM call as the note, so no
+  // extra wait is needed here. Presence-only check: whether the model
+  // flagged zero or several suggestions from this garbled synthetic-audio
+  // transcript is exactly as unpredictable as the note content above.
+  await expect(page.getByRole("heading", { name: "Clinical Alerts" })).toBeVisible();
 });

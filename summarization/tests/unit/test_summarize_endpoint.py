@@ -7,6 +7,7 @@ VALID_NOTE = {
     "examination": "Chest clear on auscultation.",
     "diagnosis": "Likely viral upper respiratory infection.",
     "medications": ["Paracetamol 500mg PRN"],
+    "suggestions": ["Consider ordering a Chest X-Ray given the chronic cough discussed."],
 }
 
 
@@ -46,3 +47,21 @@ def test_summarize_returns_502_when_still_malformed_after_retry(client, monkeypa
 def test_summarize_requires_transcript_field(client):
     response = client.post("/summarize", json={})
     assert response.status_code == 422
+
+
+def test_summarize_returns_502_when_suggestions_key_missing(client, monkeypatch):
+    incomplete = {k: v for k, v in VALID_NOTE.items() if k != "suggestions"}
+    monkeypatch.setattr(LLMClient, "_complete", lambda self, messages: json.dumps(incomplete))
+
+    response = client.post("/summarize", json={"transcript": "doctor patient dialogue"})
+
+    assert response.status_code == 502
+
+
+def test_summarize_returns_502_when_suggestions_not_a_list(client, monkeypatch):
+    malformed = {**VALID_NOTE, "suggestions": "Consider a Chest X-Ray"}
+    monkeypatch.setattr(LLMClient, "_complete", lambda self, messages: json.dumps(malformed))
+
+    response = client.post("/summarize", json={"transcript": "doctor patient dialogue"})
+
+    assert response.status_code == 502

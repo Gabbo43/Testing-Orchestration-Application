@@ -8,6 +8,12 @@ FAKE_NOTE = {
     "examination": "Chest clear on auscultation.",
     "diagnosis": "Likely viral upper respiratory infection.",
     "medications": ["Paracetamol 500mg PRN"],
+    "suggestions": [],
+}
+
+FAKE_NOTE_WITH_SUGGESTION = {
+    **FAKE_NOTE,
+    "suggestions": ["Consider ordering a Chest X-Ray given the chronic cough discussed."],
 }
 
 
@@ -130,3 +136,75 @@ def test_summarization_service_error_returns_502(client, db_session, monkeypatch
 
     response = client.post(f"/api/consultations/{booking_id}/note")
     assert response.status_code == 502
+
+
+def create_booking_with_suggestion(client, db_session, monkeypatch) -> tuple[str, str]:
+    from opdvertex.modules.notes.client import SummarizationClient
+
+    booking_id = create_booking_with_transcript(client, db_session, monkeypatch)
+    monkeypatch.setattr(
+        SummarizationClient, "summarize", lambda self, transcript_text: FAKE_NOTE_WITH_SUGGESTION
+    )
+    note = client.post(f"/api/consultations/{booking_id}/note").json()
+    return booking_id, note["suggestions"][0]["id"]
+
+
+def test_resolve_suggestion_without_session_returns_401(client):
+    response = client.patch(
+        f"/api/consultations/{uuid.uuid4()}/note/suggestions/{uuid.uuid4()}", json={"accept": True}
+    )
+    assert response.status_code == 401
+
+
+def test_resolve_suggestion_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.patch(
+        f"/api/consultations/{uuid.uuid4()}/note/suggestions/{uuid.uuid4()}", json={"accept": True}
+    )
+    assert response.status_code == 403
+
+
+def test_accepting_a_suggestion_merges_it_into_diagnosis(client, db_session, monkeypatch):
+    booking_id, suggestion_id = create_booking_with_suggestion(client, db_session, monkeypatch)
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/suggestions/{suggestion_id}", json={"accept": True}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert FAKE_NOTE_WITH_SUGGESTION["suggestions"][0] in body["diagnosis"]
+    resolved = next(s for s in body["suggestions"] if s["id"] == suggestion_id)
+    assert resolved["status"] == "accepted"
+
+    fetched = client.get(f"/api/consultations/{booking_id}/note").json()
+    assert FAKE_NOTE_WITH_SUGGESTION["suggestions"][0] in fetched["diagnosis"]
+
+
+def test_rejecting_a_suggestion_leaves_diagnosis_unchanged(client, db_session, monkeypatch):
+    booking_id, suggestion_id = create_booking_with_suggestion(client, db_session, monkeypatch)
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/suggestions/{suggestion_id}", json={"accept": False}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["diagnosis"] == FAKE_NOTE_WITH_SUGGESTION["diagnosis"]
+    resolved = next(s for s in body["suggestions"] if s["id"] == suggestion_id)
+    assert resolved["status"] == "rejected"
+
+
+def test_resolve_suggestion_returns_404_for_unknown_booking(client, db_session):
+    login_as_doctor(client, db_session)
+    response = client.patch(
+        f"/api/consultations/{uuid.uuid4()}/note/suggestions/{uuid.uuid4()}", json={"accept": True}
+    )
+    assert response.status_code == 404
+
+
+def test_resolve_suggestion_returns_404_for_unknown_suggestion_id(client, db_session, monkeypatch):
+    booking_id, _ = create_booking_with_suggestion(client, db_session, monkeypatch)
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/suggestions/{uuid.uuid4()}", json={"accept": True}
+    )
+    assert response.status_code == 404

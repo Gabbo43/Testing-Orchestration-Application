@@ -19,6 +19,7 @@ class SummarizeResponse(BaseModel):
     examination: str
     diagnosis: str
     medications: list[str]
+    suggestions: list[str]
 
 
 @app.get("/health")

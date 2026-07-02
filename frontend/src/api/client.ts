@@ -98,12 +98,19 @@ export interface TranscriptOut {
   updated_at: string;
 }
 
+export interface Suggestion {
+  id: string;
+  text: string;
+  status: "pending" | "accepted" | "rejected";
+}
+
 export interface NoteOut {
   booking_id: string;
   history: string;
   examination: string;
   diagnosis: string;
   medications: string[];
+  suggestions: Suggestion[];
   created_at: string;
   updated_at: string;
 }
@@ -291,6 +298,26 @@ export async function postNote(bookingId: string): Promise<NoteOut> {
     method: "POST",
     credentials: "include",
   });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function resolveSuggestion(
+  bookingId: string,
+  suggestionId: string,
+  accept: boolean
+): Promise<NoteOut> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/consultations/${bookingId}/note/suggestions/${suggestionId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accept }),
+      credentials: "include",
+    }
+  );
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }
