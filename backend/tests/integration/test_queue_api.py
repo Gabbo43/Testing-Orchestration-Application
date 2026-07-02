@@ -1,7 +1,7 @@
 import uuid
 
 from opdvertex.modules.patients import repository
-from tests.conftest import login_as_admin
+from tests.conftest import login_as_admin, login_as_doctor
 
 
 def book(client, name: str, reason: str = "checkup"):
@@ -16,9 +16,8 @@ def book(client, name: str, reason: str = "checkup"):
     )
 
 
-def test_empty_queue(client):
-    # GET /api/queue isn't role-gated (KAN-18's territory), so no login needed
-    # when the test doesn't call book() (which hits the now-gated POST /api/bookings).
+def test_empty_queue(client, db_session):
+    login_as_doctor(client, db_session)
     response = client.get("/api/queue")
     assert response.status_code == 200
     assert response.json() == {"count": 0, "entries": []}
@@ -30,6 +29,7 @@ def test_queue_returns_entries_in_fifo_order(client, db_session):
     book(client, "Bob")
     book(client, "Carol")
 
+    login_as_doctor(client, db_session)
     response = client.get("/api/queue")
     body = response.json()
     assert body["count"] == 3
@@ -49,8 +49,20 @@ def test_completed_booking_excluded_from_queue(client, db_session):
     bob_booking.status = "completed"
     db_session.commit()
 
+    login_as_doctor(client, db_session)
     response = client.get("/api/queue")
     body = response.json()
     names = [entry["full_name"] for entry in body["entries"]]
     assert names == ["Alice"]
     assert body["count"] == 1
+
+
+def test_queue_without_session_returns_401(client):
+    response = client.get("/api/queue")
+    assert response.status_code == 401
+
+
+def test_queue_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.get("/api/queue")
+    assert response.status_code == 403

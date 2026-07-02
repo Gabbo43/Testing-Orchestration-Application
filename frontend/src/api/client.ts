@@ -99,7 +99,7 @@ export async function createBooking(payload: BookingCreate): Promise<BookingOut>
 }
 
 export async function getQueue(): Promise<QueueOut> {
-  const response = await fetch(`${API_BASE_URL}/api/queue`);
+  const response = await fetch(`${API_BASE_URL}/api/queue`, { credentials: "include" });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }
@@ -107,7 +107,10 @@ export async function getQueue(): Promise<QueueOut> {
 }
 
 export async function callNextPatient(): Promise<ConsultationOut> {
-  const response = await fetch(`${API_BASE_URL}/api/queue/call-next`, { method: "POST" });
+  const response = await fetch(`${API_BASE_URL}/api/queue/call-next`, {
+    method: "POST",
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }
@@ -115,7 +118,7 @@ export async function callNextPatient(): Promise<ConsultationOut> {
 }
 
 export async function getConsultations(): Promise<ConsultationsOut> {
-  const response = await fetch(`${API_BASE_URL}/api/consultations`);
+  const response = await fetch(`${API_BASE_URL}/api/consultations`, { credentials: "include" });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }

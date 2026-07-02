@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { loginAsAdmin } from "./helpers";
+import { createDoctorAccount, login, loginAsAdmin, logout } from "./helpers";
 
 async function bookPatient(
   page: import("@playwright/test").Page,
@@ -18,26 +18,42 @@ async function bookPatient(
 
 test("calling the next patient moves them to Currently in Consultation and advances the queue", async ({
   page,
-  request,
 }) => {
-  await loginAsAdmin(page);
+  const suffix = Date.now();
+  const doctorEmail = `doctor-e2e-${suffix}@example.com`;
+  const doctorPassword = "doctor-password123";
 
-  // Drain any patients left waiting by other e2e specs so our own booking
-  // is guaranteed to land at position 1 (the call-next button only ever
-  // shows for the true front of the queue).
-  let drain = await request.post("http://localhost:8000/api/queue/call-next");
+  // Admin creates a throwaway doctor account for this test.
+  await loginAsAdmin(page);
+  await createDoctorAccount(page, doctorEmail, doctorPassword);
+
+  // Switch to the doctor to drain any patients left waiting by other e2e
+  // specs, so our own booking is guaranteed to land at position 1 (the
+  // call-next button only ever shows for the true front of the queue).
+  // Draining requires a doctor session now that call-next is role-gated.
+  await logout(page);
+  await login(page, doctorEmail, doctorPassword);
+  await expect(page).toHaveURL(/\/queue$/);
+
+  let drain = await page.request.post("http://localhost:8000/api/queue/call-next");
   while (drain.ok()) {
-    drain = await request.post("http://localhost:8000/api/queue/call-next");
+    drain = await page.request.post("http://localhost:8000/api/queue/call-next");
   }
 
-  const suffix = Date.now();
+  // Switch back to admin to book the two test patients.
+  await logout(page);
+  await loginAsAdmin(page);
+
   const patientA = `Dana E2E ${suffix}`;
   const patientB = `Eli E2E ${suffix}`;
-
   await bookPatient(page, patientA, "1990-04-12", "Persistent cough");
   await bookPatient(page, patientB, "1985-01-01", "Follow-up");
 
-  await page.goto("/queue");
+  // Switch to the doctor again to drive the queue UI.
+  await logout(page);
+  await login(page, doctorEmail, doctorPassword);
+  await expect(page).toHaveURL(/\/queue$/);
+
   const rowA = page.getByRole("row", { name: new RegExp(patientA) });
   await expect(rowA).toBeVisible();
 

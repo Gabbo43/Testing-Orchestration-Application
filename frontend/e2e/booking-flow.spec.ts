@@ -18,11 +18,9 @@ test("booking a patient registers them and assigns a sequential FIFO queue posit
   await expect(page.getByText(/queue position/i)).toBeVisible();
   const positionA = Number(await page.locator("strong").innerText());
 
-  await page.getByRole("link", { name: /view queue/i }).click();
-  await expect(page).toHaveURL(/\/queue$/);
-  await expect(page.getByRole("row", { name: new RegExp(patientA) })).toBeVisible();
-
-  await page.getByRole("link", { name: /book another patient/i }).click();
+  // The booking form resets in place on success (no navigation), so the
+  // next patient can be booked immediately without visiting /queue - which
+  // an admin can no longer see now that it's gated to the doctor role.
   await page.getByLabel("Full name").fill(patientB);
   await page.getByLabel("Date of birth").fill("1985-01-01");
   await page.getByLabel("Email").fill("bob@example.com");
@@ -32,14 +30,4 @@ test("booking a patient registers them and assigns a sequential FIFO queue posit
   await expect(page.getByText(/queue position/i)).toBeVisible();
   const positionB = Number(await page.locator("strong").innerText());
   expect(positionB).toBe(positionA + 1);
-
-  await page.getByRole("link", { name: /view queue/i }).click();
-  // Wait for the async queue fetch to render both rows before reading order.
-  await expect(page.getByRole("row", { name: new RegExp(patientB) })).toBeVisible();
-
-  const rowTexts = await page.getByRole("row").allInnerTexts();
-  const indexA = rowTexts.findIndex((text) => text.includes(patientA));
-  const indexB = rowTexts.findIndex((text) => text.includes(patientB));
-  expect(indexA).toBeGreaterThanOrEqual(0);
-  expect(indexB).toBeGreaterThan(indexA);
 });

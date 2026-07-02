@@ -1,4 +1,4 @@
-from tests.conftest import login_as_admin
+from tests.conftest import login_as_admin, login_as_doctor
 
 
 def book(client, name: str, reason: str = "checkup"):
@@ -18,6 +18,7 @@ def test_call_next_transitions_front_of_queue_to_in_consultation(client, db_sess
     book(client, "Alice")
     book(client, "Bob")
 
+    login_as_doctor(client, db_session)
     response = client.post("/api/queue/call-next")
     assert response.status_code == 200
     body = response.json()
@@ -33,6 +34,7 @@ def test_call_next_appears_in_consultations_list(client, db_session):
     login_as_admin(client, db_session)
     book(client, "Alice")
 
+    login_as_doctor(client, db_session)
     client.post("/api/queue/call-next")
 
     consultations = client.get("/api/consultations").json()
@@ -41,11 +43,21 @@ def test_call_next_appears_in_consultations_list(client, db_session):
     assert consultations["entries"][0]["status"] == "in_consultation"
 
 
-def test_call_next_with_empty_queue_returns_404(client):
-    # POST /api/queue/call-next isn't role-gated (KAN-18's territory); no
-    # booking is created here, so no login is needed either.
+def test_call_next_with_empty_queue_returns_404(client, db_session):
+    login_as_doctor(client, db_session)
     response = client.post("/api/queue/call-next")
     assert response.status_code == 404
+
+
+def test_call_next_without_session_returns_401(client):
+    response = client.post("/api/queue/call-next")
+    assert response.status_code == 401
+
+
+def test_call_next_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.post("/api/queue/call-next")
+    assert response.status_code == 403
 
 
 def test_sequential_calls_process_fifo_order(client, db_session):
@@ -54,6 +66,7 @@ def test_sequential_calls_process_fifo_order(client, db_session):
     book(client, "Bob")
     book(client, "Carol")
 
+    login_as_doctor(client, db_session)
     first = client.post("/api/queue/call-next").json()
     second = client.post("/api/queue/call-next").json()
 

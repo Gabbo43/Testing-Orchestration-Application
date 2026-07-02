@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
 from opdvertex.modules.auth.dependencies import require_role
-from opdvertex.modules.auth.models import ADMIN, User
+from opdvertex.modules.auth.models import ADMIN, DOCTOR, User
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
@@ -26,12 +26,18 @@ def create_booking(
 
 
 @router.get("/queue", response_model=QueueOut)
-def read_queue(db: Session = Depends(get_db)) -> QueueOut:
+def read_queue(
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> QueueOut:
     return service.get_queue(db)
 
 
 @router.post("/queue/call-next", response_model=ConsultationOut)
-def call_next(db: Session = Depends(get_db)) -> ConsultationOut:
+def call_next(
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> ConsultationOut:
     try:
         return service.call_next_patient(db)
     except service.NoPatientWaitingError as exc:
@@ -39,5 +45,8 @@ def call_next(db: Session = Depends(get_db)) -> ConsultationOut:
 
 
 @router.get("/consultations", response_model=ConsultationsOut)
-def read_consultations(db: Session = Depends(get_db)) -> ConsultationsOut:
+def read_consultations(
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> ConsultationsOut:
     return service.get_consultations(db)

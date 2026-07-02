@@ -17,7 +17,14 @@ function App() {
             </RequireRole>
           }
         />
-        <Route path="/queue" element={<QueuePage />} />
+        <Route
+          path="/queue"
+          element={
+            <RequireRole role="doctor">
+              <QueuePage />
+            </RequireRole>
+          }
+        />
         <Route path="/login" element={<LoginPage />} />
         <Route
           path="/admin/accounts"
