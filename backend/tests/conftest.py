@@ -7,6 +7,8 @@ from sqlalchemy.orm import sessionmaker
 
 from opdvertex.core.database import get_db
 from opdvertex.main import app
+from opdvertex.modules.auth import repository as auth_repository
+from opdvertex.modules.auth import security
 
 TEST_DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql+psycopg://opdvertex:opdvertex@localhost:5432/opdvertex"
@@ -55,3 +57,21 @@ def client(db_session):
         yield TestClient(app)
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+def login_as_admin(client, db_session, email="admin@example.com", password="secret123"):
+    """Creates an admin user and logs the given client into it, so subsequent
+    requests carry an authenticated session cookie."""
+    auth_repository.create_user(
+        db_session, email=email, password_hash=security.hash_password(password), role="admin"
+    )
+    db_session.commit()
+    client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def login_as_doctor(client, db_session, email="doc@example.com", password="secret123"):
+    auth_repository.create_user(
+        db_session, email=email, password_hash=security.hash_password(password), role="doctor"
+    )
+    db_session.commit()
+    client.post("/api/auth/login", json={"email": email, "password": password})

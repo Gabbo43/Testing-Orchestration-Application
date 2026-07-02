@@ -1,3 +1,6 @@
+from tests.conftest import login_as_admin
+
+
 def book(client, name: str, reason: str = "checkup"):
     return client.post(
         "/api/bookings",
@@ -10,7 +13,8 @@ def book(client, name: str, reason: str = "checkup"):
     )
 
 
-def test_call_next_transitions_front_of_queue_to_in_consultation(client):
+def test_call_next_transitions_front_of_queue_to_in_consultation(client, db_session):
+    login_as_admin(client, db_session)
     book(client, "Alice")
     book(client, "Bob")
 
@@ -25,7 +29,8 @@ def test_call_next_transitions_front_of_queue_to_in_consultation(client):
     assert queue["entries"][0]["queue_position"] == 1
 
 
-def test_call_next_appears_in_consultations_list(client):
+def test_call_next_appears_in_consultations_list(client, db_session):
+    login_as_admin(client, db_session)
     book(client, "Alice")
 
     client.post("/api/queue/call-next")
@@ -37,11 +42,14 @@ def test_call_next_appears_in_consultations_list(client):
 
 
 def test_call_next_with_empty_queue_returns_404(client):
+    # POST /api/queue/call-next isn't role-gated (KAN-18's territory); no
+    # booking is created here, so no login is needed either.
     response = client.post("/api/queue/call-next")
     assert response.status_code == 404
 
 
-def test_sequential_calls_process_fifo_order(client):
+def test_sequential_calls_process_fifo_order(client, db_session):
+    login_as_admin(client, db_session)
     book(client, "Alice")
     book(client, "Bob")
     book(client, "Carol")

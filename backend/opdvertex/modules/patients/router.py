@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
+from opdvertex.modules.auth.dependencies import require_role
+from opdvertex.modules.auth.models import ADMIN, User
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
@@ -15,7 +17,11 @@ router = APIRouter(prefix="/api", tags=["patients"])
 
 
 @router.post("/bookings", response_model=BookingOut, status_code=201)
-def create_booking(payload: BookingCreate, db: Session = Depends(get_db)) -> BookingOut:
+def create_booking(
+    payload: BookingCreate,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_role(ADMIN)),
+) -> BookingOut:
     return service.book_patient(db, payload)
 
 

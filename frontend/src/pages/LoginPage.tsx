@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, login } from "../api/client";
-
-const ROLE_HOME: Record<string, string> = {
-  admin: "/",
-  doctor: "/queue",
-};
+import { roleHomePath } from "../roleHome";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -20,7 +16,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const result = await login({ email, password });
-      navigate(ROLE_HOME[result.role] ?? "/");
+      navigate(roleHomePath(result.role));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to log in.");
     } finally {

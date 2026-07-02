@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { loginAsAdmin } from "./helpers";
 
 test("booking a patient registers them and assigns a sequential FIFO queue position", async ({
   page,
@@ -7,7 +8,7 @@ test("booking a patient registers them and assigns a sequential FIFO queue posit
   const patientA = `Alice E2E ${suffix}`;
   const patientB = `Bob E2E ${suffix}`;
 
-  await page.goto("/");
+  await loginAsAdmin(page);
   await page.getByLabel("Full name").fill(patientA);
   await page.getByLabel("Date of birth").fill("1990-04-12");
   await page.getByLabel("Phone").fill("+1-555-0100");

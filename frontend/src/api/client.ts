@@ -90,6 +90,7 @@ export async function createBooking(payload: BookingCreate): Promise<BookingOut>
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    credentials: "include",
   });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));

@@ -3,15 +3,30 @@ import BookingPage from "./pages/BookingPage";
 import QueuePage from "./pages/QueuePage";
 import LoginPage from "./pages/LoginPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
+import RequireRole from "./components/RequireRole";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<BookingPage />} />
+        <Route
+          path="/"
+          element={
+            <RequireRole role="admin">
+              <BookingPage />
+            </RequireRole>
+          }
+        />
         <Route path="/queue" element={<QueuePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin/accounts" element={<CreateAccountPage />} />
+        <Route
+          path="/admin/accounts"
+          element={
+            <RequireRole role="admin">
+              <CreateAccountPage />
+            </RequireRole>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

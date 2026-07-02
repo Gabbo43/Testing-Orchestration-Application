@@ -1,7 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-const BOOTSTRAP_ADMIN_EMAIL = "admin@opdvertex.com";
-const BOOTSTRAP_ADMIN_PASSWORD = "dev-admin-password";
+import { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD } from "./helpers";
 
 test("logging in with the wrong password shows a generic error and stays on /login", async ({
   page,

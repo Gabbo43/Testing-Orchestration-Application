@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { loginAsAdmin } from "./helpers";
 
 async function bookPatient(
   page: import("@playwright/test").Page,
@@ -19,6 +20,8 @@ test("calling the next patient moves them to Currently in Consultation and advan
   page,
   request,
 }) => {
+  await loginAsAdmin(page);
+
   // Drain any patients left waiting by other e2e specs so our own booking
   // is guaranteed to land at position 1 (the call-next button only ever
   // shows for the true front of the queue).
