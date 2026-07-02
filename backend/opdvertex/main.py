@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from opdvertex.core.config import settings
 from opdvertex.modules.auth.router import router as auth_router
 from opdvertex.modules.patients.router import router as patients_router
+from opdvertex.modules.transcripts.router import router as transcripts_router
 
 app = FastAPI(title="OPD-Vertex API")
 
@@ -17,6 +18,7 @@ app.add_middleware(
 
 app.include_router(patients_router)
 app.include_router(auth_router)
+app.include_router(transcripts_router)
 
 
 @app.get("/health")

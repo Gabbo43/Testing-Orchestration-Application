@@ -9,6 +9,13 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: "http://localhost:5173",
+    permissions: ["microphone"],
+    launchOptions: {
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+      ],
+    },
   },
   webServer: {
     command: "npm run dev",

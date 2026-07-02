@@ -2,10 +2,12 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
+from pymongo import MongoClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from opdvertex.core.database import get_db
+from opdvertex.core.mongo import get_mongo_db
 from opdvertex.main import app
 from opdvertex.modules.auth import repository as auth_repository
 from opdvertex.modules.auth import security
@@ -13,6 +15,8 @@ from opdvertex.modules.auth import security
 TEST_DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql+psycopg://opdvertex:opdvertex@localhost:5432/opdvertex"
 )
+TEST_MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+TEST_MONGO_DB_NAME = "opdvertex_test"
 
 
 @pytest.fixture(scope="session")
@@ -47,16 +51,36 @@ def db_session(engine):
         connection.close()
 
 
+@pytest.fixture(scope="session")
+def mongo_client():
+    client = MongoClient(TEST_MONGO_URL)
+    yield client
+    client.close()
+
+
 @pytest.fixture
-def client(db_session):
+def mongo_db(mongo_client):
+    """No SAVEPOINT-equivalent exists for Mongo transactions here, so tests
+    get a dedicated test database name plus explicit cleanup after each test."""
+    db = mongo_client[TEST_MONGO_DB_NAME]
+    try:
+        yield db
+    finally:
+        db.transcripts.delete_many({})
+
+
+@pytest.fixture
+def client(db_session, mongo_db):
     def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_mongo_db] = lambda: mongo_db
     try:
         yield TestClient(app)
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_mongo_db, None)
 
 
 def login_as_admin(client, db_session, email="admin@example.com", password="secret123"):

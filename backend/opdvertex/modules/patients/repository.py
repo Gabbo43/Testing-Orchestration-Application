@@ -86,6 +86,16 @@ def get_in_consultation(db: Session) -> list[tuple[Booking, Patient]]:
     return list(db.execute(stmt).all())
 
 
+def get_booking_by_id(db: Session, booking_id: uuid.UUID) -> tuple[Booking, Patient] | None:
+    stmt = (
+        select(Booking, Patient)
+        .join(Patient, Patient.id == Booking.patient_id)
+        .where(Booking.id == booking_id)
+    )
+    row = db.execute(stmt).first()
+    return (row[0], row[1]) if row else None
+
+
 def get_bookings_for_email(db: Session, email: str) -> list[tuple[Booking, Patient]]:
     """(booking, patient) for every booking whose patient's contact_email matches
     the given email case-insensitively, most recent first."""

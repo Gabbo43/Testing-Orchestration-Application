@@ -1,0 +1,49 @@
+import { test, expect } from "@playwright/test";
+import { createDoctorAccount, login, loginAsAdmin, logout } from "./helpers";
+
+test("doctor can open a consultation, record, and see a transcript state after stopping", async ({
+  page,
+}) => {
+  const suffix = Date.now();
+  const doctorEmail = `doctor-transcribe-e2e-${suffix}@example.com`;
+  const doctorPassword = "doctor-password123";
+  const reason = `Transcription E2E ${suffix}`;
+
+  await loginAsAdmin(page);
+  await createDoctorAccount(page, doctorEmail, doctorPassword);
+
+  await page.getByLabel("Full name").fill("Pat Example");
+  await page.getByLabel("Date of birth").fill("1990-04-12");
+  await page.getByLabel("Phone").fill("+1-555-0100");
+  await page.getByLabel("Reason for visit").fill(reason);
+  await page.getByRole("button", { name: /book patient/i }).click();
+  await expect(page.getByText(/queue position/i)).toBeVisible();
+
+  await logout(page);
+  await login(page, doctorEmail, doctorPassword);
+  await expect(page).toHaveURL(/\/queue$/);
+
+  // Other specs may leave unrelated patients waiting ahead of ours.
+  let called: { reason_for_visit?: string; booking_id?: string } | null = null;
+  for (let attempt = 0; attempt < 20 && called?.reason_for_visit !== reason; attempt++) {
+    const response = await page.request.post("http://localhost:8000/api/queue/call-next");
+    if (!response.ok()) break;
+    called = await response.json();
+  }
+  expect(called?.reason_for_visit).toBe(reason);
+  const bookingId = called?.booking_id;
+
+  await page.goto(`/consultation/${bookingId}`);
+  await expect(page.getByText("Pat Example", { exact: false })).toBeVisible();
+  await expect(page.getByText("No transcript yet.")).toBeVisible();
+
+  await page.getByRole("button", { name: /start recording/i }).click();
+  await expect(page.getByText("Recording...")).toBeVisible();
+
+  await page.getByRole("button", { name: /stop recording/i }).click();
+
+  // A real (fake-device) recording goes through the actual transcription
+  // service here - content isn't asserted (the fake device emits a synthetic
+  // pattern, not real speech), only that some transcript state now exists.
+  await expect(page.getByText("No transcript yet.")).not.toBeVisible({ timeout: 30_000 });
+});

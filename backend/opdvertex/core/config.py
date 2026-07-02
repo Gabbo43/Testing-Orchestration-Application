@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = "admin@opdvertex.com"
     bootstrap_admin_password: str | None = None
     cookie_secure: bool = False
+    mongo_url: str = "mongodb://localhost:27017"
+    mongo_db_name: str = "opdvertex"
+    transcription_service_url: str = "http://transcription:8000"
 
     @property
     def cors_origin_list(self) -> list[str]:

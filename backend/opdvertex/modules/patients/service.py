@@ -7,6 +7,7 @@ from opdvertex.modules.patients import repository
 from opdvertex.modules.patients.models import WAITING
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
+    BookingDetailOut,
     BookingOut,
     ConsultationOut,
     ConsultationsOut,
@@ -17,6 +18,10 @@ from opdvertex.modules.patients.schemas import (
 
 
 class NoPatientWaitingError(Exception):
+    pass
+
+
+class BookingNotFoundError(Exception):
     pass
 
 
@@ -119,3 +124,18 @@ def get_my_bookings(db: Session, email: str) -> MyBookingsOut:
         for booking, _patient in rows
     ]
     return MyBookingsOut(count=len(entries), entries=entries)
+
+
+def get_booking(db: Session, booking_id: uuid.UUID) -> BookingDetailOut:
+    row = repository.get_booking_by_id(db, booking_id)
+    if row is None:
+        raise BookingNotFoundError(f"Booking {booking_id} not found.")
+    booking, patient = row
+    return BookingDetailOut(
+        booking_id=booking.id,
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        reason_for_visit=booking.reason_for_visit,
+        status=booking.status,
+        booked_at=booking.booked_at,
+    )

@@ -82,6 +82,22 @@ export interface MyBookingsOut {
   entries: MyBookingOut[];
 }
 
+export interface BookingDetailOut {
+  booking_id: string;
+  patient_id: string;
+  full_name: string;
+  reason_for_visit: string;
+  status: string;
+  booked_at: string;
+}
+
+export interface TranscriptOut {
+  booking_id: string;
+  text: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export class ApiError extends Error {
   detail?: unknown;
 
@@ -202,6 +218,43 @@ export async function registerPatient(payload: PatientRegisterRequest): Promise<
 
 export async function getMyBookings(): Promise<MyBookingsOut> {
   const response = await fetch(`${API_BASE_URL}/api/patients/me/bookings`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getBooking(bookingId: string): Promise<BookingDetailOut> {
+  const response = await fetch(`${API_BASE_URL}/api/bookings/${bookingId}`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getTranscript(bookingId: string): Promise<TranscriptOut | null> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/transcript`, {
+    credentials: "include",
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function postTranscript(bookingId: string, audio: Blob): Promise<TranscriptOut> {
+  const formData = new FormData();
+  formData.append("file", audio, "recording.webm");
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/transcript`, {
+    method: "POST",
+    body: formData,
     credentials: "include",
   });
   if (!response.ok) {

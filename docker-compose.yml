@@ -15,6 +15,31 @@ services:
       timeout: 5s
       retries: 10
 
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1})' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  transcription:
+    build: ./transcription
+    environment:
+      WHISPER_MODEL_SIZE: base
+      WHISPER_DEVICE: cpu
+      WHISPER_COMPUTE_TYPE: int8
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
   backend:
     build: ./backend
     environment:
@@ -23,11 +48,19 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: admin@opdvertex.com
       BOOTSTRAP_ADMIN_PASSWORD: dev-admin-password
       COOKIE_SECURE: "false"
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB_NAME: opdvertex
+      TRANSCRIPTION_SERVICE_URL: http://transcription:8000
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
+      transcription:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  mongodata:

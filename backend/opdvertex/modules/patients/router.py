@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,7 @@ from opdvertex.modules.auth.models import ADMIN, DOCTOR, PATIENT, User
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
+    BookingDetailOut,
     BookingOut,
     ConsultationOut,
     ConsultationsOut,
@@ -59,3 +62,15 @@ def read_my_bookings(
     patient: User = Depends(require_role(PATIENT)),
 ) -> MyBookingsOut:
     return service.get_my_bookings(db, patient.email)
+
+
+@router.get("/bookings/{booking_id}", response_model=BookingDetailOut)
+def read_booking(
+    booking_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> BookingDetailOut:
+    try:
+        return service.get_booking(db, booking_id)
+    except service.BookingNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

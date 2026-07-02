@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
 import PatientRegisterPage from "./pages/PatientRegisterPage";
 import PatientDashboardPage from "./pages/PatientDashboardPage";
+import ConsultationDetailPage from "./pages/ConsultationDetailPage";
 import RequireRole from "./components/RequireRole";
 
 function App() {
@@ -42,6 +43,14 @@ function App() {
           element={
             <RequireRole role="patient">
               <PatientDashboardPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/consultation/:bookingId"
+          element={
+            <RequireRole role="doctor">
+              <ConsultationDetailPage />
             </RequireRole>
           }
         />

@@ -107,6 +107,7 @@ export default function QueuePage() {
               <th>Name</th>
               <th>Reason</th>
               <th>Called at</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -115,6 +116,9 @@ export default function QueuePage() {
                 <td>{entry.full_name}</td>
                 <td>{entry.reason_for_visit}</td>
                 <td>{new Date(entry.called_at).toLocaleString()}</td>
+                <td>
+                  <Link to={`/consultation/${entry.booking_id}`}>Open</Link>
+                </td>
               </tr>
             ))}
           </tbody>

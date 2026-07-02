@@ -58,3 +58,12 @@ class MyBookingOut(BaseModel):
 class MyBookingsOut(BaseModel):
     count: int
     entries: list[MyBookingOut]
+
+
+class BookingDetailOut(BaseModel):
+    booking_id: uuid.UUID
+    patient_id: uuid.UUID
+    full_name: str
+    reason_for_visit: str
+    status: str
+    booked_at: datetime
