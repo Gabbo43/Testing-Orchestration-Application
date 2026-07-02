@@ -1,0 +1,56 @@
+import uuid
+from datetime import date
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from opdvertex.modules.patients.models import WAITING, Booking, Patient
+
+
+def create_patient(
+    db: Session,
+    *,
+    full_name: str,
+    date_of_birth: date,
+    contact_phone: str | None,
+    contact_email: str | None,
+) -> Patient:
+    patient = Patient(
+        full_name=full_name,
+        date_of_birth=date_of_birth,
+        contact_phone=contact_phone,
+        contact_email=contact_email,
+    )
+    db.add(patient)
+    db.flush()
+    return patient
+
+
+def create_booking(db: Session, *, patient_id: uuid.UUID, reason_for_visit: str) -> Booking:
+    booking = Booking(patient_id=patient_id, reason_for_visit=reason_for_visit, status=WAITING)
+    db.add(booking)
+    db.flush()
+    return booking
+
+
+def get_waiting_queue(db: Session) -> list[tuple[Booking, Patient, int]]:
+    """Returns (booking, patient, queue_position) for all waiting bookings, FIFO order."""
+    position = (
+        func.row_number()
+        .over(order_by=(Booking.booked_at, Booking.id))
+        .label("queue_position")
+    )
+    stmt = (
+        select(Booking, Patient, position)
+        .join(Patient, Patient.id == Booking.patient_id)
+        .where(Booking.status == WAITING)
+        .order_by(Booking.booked_at, Booking.id)
+    )
+    return list(db.execute(stmt).all())
+
+
+def get_queue_position(db: Session, booking_id: uuid.UUID) -> int | None:
+    for booking, _patient, position in get_waiting_queue(db):
+        if booking.id == booking_id:
+            return position
+    return None
