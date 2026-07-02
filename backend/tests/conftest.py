@@ -75,3 +75,11 @@ def login_as_doctor(client, db_session, email="doc@example.com", password="secre
     )
     db_session.commit()
     client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def login_as_patient(client, db_session, email="patient@example.com", password="secret123"):
+    auth_repository.create_user(
+        db_session, email=email, password_hash=security.hash_password(password), role="patient"
+    )
+    db_session.commit()
+    client.post("/api/auth/login", json={"email": email, "password": password})

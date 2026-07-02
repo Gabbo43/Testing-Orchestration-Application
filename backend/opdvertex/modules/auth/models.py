@@ -10,7 +10,8 @@ from opdvertex.core.database import Base
 
 ADMIN = "admin"
 DOCTOR = "doctor"
-USER_ROLES = (ADMIN, DOCTOR)
+PATIENT = "patient"
+USER_ROLES = (ADMIN, DOCTOR, PATIENT)
 
 
 class User(Base):

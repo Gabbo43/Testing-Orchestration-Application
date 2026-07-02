@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ApiError, login } from "../api/client";
 import { roleHomePath } from "../roleHome";
 
@@ -54,6 +54,10 @@ export default function LoginPage() {
       </form>
 
       {error && <p role="alert">{error}</p>}
+
+      <p>
+        Patient? <Link to="/register">Register here</Link>
+      </p>
     </main>
   );
 }

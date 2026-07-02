@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-Role = Literal["admin", "doctor"]
+Role = Literal["admin", "doctor", "patient"]
 
 
 class LoginRequest(BaseModel):
@@ -25,6 +25,11 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     role: Role
+
+
+class PatientRegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
 
 
 class UserOut(BaseModel):

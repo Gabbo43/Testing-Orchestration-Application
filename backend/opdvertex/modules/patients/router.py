@@ -3,13 +3,14 @@ from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
 from opdvertex.modules.auth.dependencies import require_role
-from opdvertex.modules.auth.models import ADMIN, DOCTOR, User
+from opdvertex.modules.auth.models import ADMIN, DOCTOR, PATIENT, User
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
     BookingOut,
     ConsultationOut,
     ConsultationsOut,
+    MyBookingsOut,
     QueueOut,
 )
 
@@ -50,3 +51,11 @@ def read_consultations(
     _doctor: User = Depends(require_role(DOCTOR)),
 ) -> ConsultationsOut:
     return service.get_consultations(db)
+
+
+@router.get("/patients/me/bookings", response_model=MyBookingsOut)
+def read_my_bookings(
+    db: Session = Depends(get_db),
+    patient: User = Depends(require_role(PATIENT)),
+) -> MyBookingsOut:
+    return service.get_my_bookings(db, patient.email)

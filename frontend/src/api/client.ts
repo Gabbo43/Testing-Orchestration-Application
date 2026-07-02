@@ -64,6 +64,24 @@ export interface UserOut {
   role: string;
 }
 
+export interface PatientRegisterRequest {
+  email: string;
+  password: string;
+}
+
+export interface MyBookingOut {
+  booking_id: string;
+  reason_for_visit: string;
+  status: string;
+  booked_at: string;
+  queue_position: number | null;
+}
+
+export interface MyBookingsOut {
+  count: number;
+  entries: MyBookingOut[];
+}
+
 export class ApiError extends Error {
   detail?: unknown;
 
@@ -161,6 +179,29 @@ export async function createUser(payload: UserCreate): Promise<UserOut> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function registerPatient(payload: PatientRegisterRequest): Promise<LoginOut> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getMyBookings(): Promise<MyBookingsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/patients/me/bookings`, {
     credentials: "include",
   });
   if (!response.ok) {

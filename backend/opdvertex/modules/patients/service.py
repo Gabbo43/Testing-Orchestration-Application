@@ -4,11 +4,14 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from opdvertex.modules.patients import repository
+from opdvertex.modules.patients.models import WAITING
 from opdvertex.modules.patients.schemas import (
     BookingCreate,
     BookingOut,
     ConsultationOut,
     ConsultationsOut,
+    MyBookingOut,
+    MyBookingsOut,
     QueueOut,
 )
 
@@ -99,3 +102,20 @@ def get_consultations(db: Session) -> ConsultationsOut:
         for booking, patient in rows
     ]
     return ConsultationsOut(count=len(entries), entries=entries)
+
+
+def get_my_bookings(db: Session, email: str) -> MyBookingsOut:
+    rows = repository.get_bookings_for_email(db, email)
+    entries = [
+        MyBookingOut(
+            booking_id=booking.id,
+            reason_for_visit=booking.reason_for_visit,
+            status=booking.status,
+            booked_at=booking.booked_at,
+            queue_position=(
+                repository.get_queue_position(db, booking.id) if booking.status == WAITING else None
+            ),
+        )
+        for booking, _patient in rows
+    ]
+    return MyBookingsOut(count=len(entries), entries=entries)

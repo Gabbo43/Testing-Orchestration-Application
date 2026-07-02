@@ -3,6 +3,8 @@ import BookingPage from "./pages/BookingPage";
 import QueuePage from "./pages/QueuePage";
 import LoginPage from "./pages/LoginPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
+import PatientRegisterPage from "./pages/PatientRegisterPage";
+import PatientDashboardPage from "./pages/PatientDashboardPage";
 import RequireRole from "./components/RequireRole";
 
 function App() {
@@ -26,11 +28,20 @@ function App() {
           }
         />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<PatientRegisterPage />} />
         <Route
           path="/admin/accounts"
           element={
             <RequireRole role="admin">
               <CreateAccountPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/patient"
+          element={
+            <RequireRole role="patient">
+              <PatientDashboardPage />
             </RequireRole>
           }
         />

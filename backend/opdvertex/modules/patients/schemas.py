@@ -45,3 +45,16 @@ class ConsultationOut(BaseModel):
 class ConsultationsOut(BaseModel):
     count: int
     entries: list[ConsultationOut]
+
+
+class MyBookingOut(BaseModel):
+    booking_id: uuid.UUID
+    reason_for_visit: str
+    status: str
+    booked_at: datetime
+    queue_position: int | None = None
+
+
+class MyBookingsOut(BaseModel):
+    count: int
+    entries: list[MyBookingOut]

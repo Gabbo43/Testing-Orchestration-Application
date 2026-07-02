@@ -3,7 +3,14 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from opdvertex.modules.auth import repository, security
-from opdvertex.modules.auth.schemas import LoginOut, LoginRequest, UserCreate, UserOut
+from opdvertex.modules.auth.models import PATIENT
+from opdvertex.modules.auth.schemas import (
+    LoginOut,
+    LoginRequest,
+    PatientRegisterRequest,
+    UserCreate,
+    UserOut,
+)
 
 SESSION_TTL = timedelta(hours=12)
 
@@ -36,6 +43,26 @@ def logout(db: Session, token: str | None) -> None:
     if token:
         repository.delete_session(db, security.hash_token(token))
         db.commit()
+
+
+def register_patient(db: Session, data: PatientRegisterRequest) -> tuple[LoginOut, str]:
+    """Creates a patient account and immediately logs it in, mirroring login()'s
+    return shape so the router can set the cookie the same way. Role is hardcoded
+    to PATIENT server-side - the request schema has no role field at all, so a
+    caller cannot self-elevate to admin/doctor via this endpoint."""
+    if repository.get_user_by_email(db, data.email) is not None:
+        raise EmailAlreadyExistsError(f"An account with email {data.email} already exists.")
+
+    user = repository.create_user(
+        db, email=data.email, password_hash=security.hash_password(data.password), role=PATIENT
+    )
+    token = security.generate_session_token()
+    expires_at = datetime.now(timezone.utc) + SESSION_TTL
+    repository.create_session(
+        db, user_id=user.id, token_hash=security.hash_token(token), expires_at=expires_at
+    )
+    db.commit()
+    return LoginOut(email=user.email, role=user.role), token
 
 
 def create_user(db: Session, data: UserCreate) -> UserOut:

@@ -6,19 +6,20 @@ from opdvertex.core.database import get_db
 from opdvertex.modules.auth import service
 from opdvertex.modules.auth.dependencies import SESSION_COOKIE_NAME, get_current_user, require_role
 from opdvertex.modules.auth.models import ADMIN, User
-from opdvertex.modules.auth.schemas import LoginOut, LoginRequest, MeOut, UserCreate, UserOut
+from opdvertex.modules.auth.schemas import (
+    LoginOut,
+    LoginRequest,
+    MeOut,
+    PatientRegisterRequest,
+    UserCreate,
+    UserOut,
+)
 from opdvertex.modules.auth.service import SESSION_TTL
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=LoginOut)
-def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> LoginOut:
-    try:
-        result, token = service.login(db, payload)
-    except service.InvalidCredentialsError as exc:
-        raise HTTPException(status_code=401, detail=str(exc)) from exc
-
+def _set_session_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
@@ -28,6 +29,29 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
         secure=settings.cookie_secure,
         path="/",
     )
+
+
+@router.post("/login", response_model=LoginOut)
+def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> LoginOut:
+    try:
+        result, token = service.login(db, payload)
+    except service.InvalidCredentialsError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+    _set_session_cookie(response, token)
+    return result
+
+
+@router.post("/register", response_model=LoginOut, status_code=201)
+def register(
+    payload: PatientRegisterRequest, response: Response, db: Session = Depends(get_db)
+) -> LoginOut:
+    try:
+        result, token = service.register_patient(db, payload)
+    except service.EmailAlreadyExistsError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    _set_session_cookie(response, token)
     return result
 
 
