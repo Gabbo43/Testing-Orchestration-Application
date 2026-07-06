@@ -8,6 +8,7 @@ test("doctor can open a consultation, record, and see a transcript state after s
   const doctorEmail = `doctor-transcribe-e2e-${suffix}@example.com`;
   const doctorPassword = "doctor-password123";
   const reason = `Transcription E2E ${suffix}`;
+  const patientEmail = `pat-example-${suffix}@example.com`;
 
   await loginAsAdmin(page);
   await createDoctorAccount(page, doctorEmail, doctorPassword);
@@ -15,6 +16,7 @@ test("doctor can open a consultation, record, and see a transcript state after s
   await page.getByLabel("Full name").fill("Pat Example");
   await page.getByLabel("Date of birth").fill("1990-04-12");
   await page.getByLabel("Phone").fill("+1-555-0100");
+  await page.getByLabel("Email").fill(patientEmail);
   await page.getByLabel("Reason for visit").fill(reason);
   await page.getByRole("button", { name: /book patient/i }).click();
   await expect(page.getByText(/queue position/i)).toBeVisible();
@@ -75,4 +77,8 @@ test("doctor can open a consultation, record, and see a transcript state after s
   await expect(page.getByText(/Approved/)).toBeVisible();
   await expect(medicationsField).not.toBeVisible();
   await expect(page.getByText("Ibuprofen 400mg TID")).toBeVisible();
+
+  // Sending is also fully deterministic (real local SMTP to Mailpit, no LLM).
+  await page.getByRole("button", { name: /send prescription/i }).click();
+  await expect(page.getByText(new RegExp(`Sent to ${patientEmail}`))).toBeVisible();
 });

@@ -18,6 +18,8 @@ def upsert_note(mongo_db: Database, booking_id: uuid.UUID, note: dict) -> dict[s
         "suggestions": note["suggestions"],
         "prescription_status": "draft",
         "approved_at": None,
+        "sent_at": None,
+        "sent_to": None,
         "created_at": existing["created_at"] if existing else now,
         "updated_at": now,
     }
@@ -81,3 +83,14 @@ def approve_prescription(mongo_db: Database, booking_id: uuid.UUID) -> dict[str,
         # differ from what a later GET returns for the exact same approval.
         doc = mongo_db.notes.find_one({"_id": str(booking_id)})
     return doc
+
+
+def mark_sent(mongo_db: Database, booking_id: uuid.UUID, sent_to: str) -> dict[str, Any] | None:
+    doc = mongo_db.notes.find_one({"_id": str(booking_id)})
+    if doc is None:
+        return None
+    doc["sent_at"] = datetime.now(timezone.utc)
+    doc["sent_to"] = sent_to
+    doc["updated_at"] = datetime.now(timezone.utc)
+    mongo_db.notes.replace_one({"_id": str(booking_id)}, doc)
+    return mongo_db.notes.find_one({"_id": str(booking_id)})

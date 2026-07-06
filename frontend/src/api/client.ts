@@ -113,6 +113,8 @@ export interface NoteOut {
   suggestions: Suggestion[];
   prescription_status: "draft" | "approved";
   approved_at: string | null;
+  sent_at: string | null;
+  sent_to: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -347,6 +349,20 @@ export async function approvePrescription(bookingId: string): Promise<NoteOut> {
     method: "POST",
     credentials: "include",
   });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function sendPrescription(bookingId: string): Promise<NoteOut> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/consultations/${bookingId}/note/send-prescription`,
+    {
+      method: "POST",
+      credentials: "include",
+    }
+  );
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }

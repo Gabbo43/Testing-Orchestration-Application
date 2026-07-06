@@ -23,6 +23,8 @@ const fakeNote = {
   suggestions: [],
   prescription_status: "draft" as const,
   approved_at: null,
+  sent_at: null,
+  sent_to: null,
   created_at: "2026-07-02T09:05:00Z",
   updated_at: "2026-07-02T09:05:00Z",
 };
@@ -364,5 +366,80 @@ describe("ConsultationDetailPage", () => {
     expect(await screen.findByText(/Approved/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/medications/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve/i })).not.toBeInTheDocument();
+  });
+
+  it("shows a Send Prescription button for an approved note", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: /send prescription/i })
+    ).toBeInTheDocument();
+  });
+
+  it("sending the prescription shows who it was sent to", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+    });
+    const sendSpy = vi.spyOn(api, "sendPrescription").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+      sent_at: "2026-07-02T09:12:00Z",
+      sent_to: "jane@example.com",
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /send prescription/i }));
+
+    expect(sendSpy).toHaveBeenCalledWith("b1");
+    expect(await screen.findByText(/Sent to jane@example.com/)).toBeInTheDocument();
+  });
+
+  it("shows an already-sent prescription's info on first render, with the button still active", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+      sent_at: "2026-07-02T09:12:00Z",
+      sent_to: "jane@example.com",
+    });
+
+    renderPage();
+
+    expect(await screen.findByText(/Sent to jane@example.com/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /send prescription/i })
+    ).toBeEnabled();
   });
 });

@@ -1,7 +1,11 @@
 import io
 import uuid
 
+import httpx
+
 from tests.conftest import login_as_admin, login_as_doctor
+
+MAILPIT_API_URL = "http://mailpit:8025"
 
 FAKE_NOTE = {
     "history": "Patient reports a 3-day cough.",
@@ -24,6 +28,18 @@ def book(client, name: str = "Jane Doe", reason: str = "checkup"):
             "full_name": name,
             "date_of_birth": "1990-01-01",
             "contact_phone": "+1-555-0100",
+            "reason_for_visit": reason,
+        },
+    )
+
+
+def book_with_email(client, name: str = "Jane Doe", reason: str = "checkup", email: str = "jane@example.com"):
+    return client.post(
+        "/api/bookings",
+        json={
+            "full_name": name,
+            "date_of_birth": "1990-01-01",
+            "contact_email": email,
             "reason_for_visit": reason,
         },
     )
@@ -309,3 +325,81 @@ def test_approve_prescription_returns_404_when_no_note(client, db_session):
 
     response = client.post(f"/api/consultations/{booking_id}/note/approve")
     assert response.status_code == 404
+
+
+def create_booking_with_approved_note_and_email(client, db_session, monkeypatch) -> str:
+    from opdvertex.modules.notes.client import SummarizationClient
+    from opdvertex.modules.transcripts.client import TranscriptionClient
+
+    monkeypatch.setattr(
+        TranscriptionClient, "transcribe", lambda self, audio_bytes, filename: "Fake transcript text."
+    )
+
+    login_as_admin(client, db_session)
+    booking_id = book_with_email(client).json()["booking_id"]
+    client.post("/api/auth/logout")
+
+    login_as_doctor(client, db_session)
+    client.post(
+        f"/api/consultations/{booking_id}/transcript",
+        files={"file": ("recording.webm", io.BytesIO(b"not-real-audio"), "audio/webm")},
+    )
+    monkeypatch.setattr(SummarizationClient, "summarize", lambda self, transcript_text: FAKE_NOTE)
+    client.post(f"/api/consultations/{booking_id}/note")
+    client.post(f"/api/consultations/{booking_id}/note/approve")
+    return booking_id
+
+
+def test_send_prescription_without_session_returns_401(client):
+    response = client.post(f"/api/consultations/{uuid.uuid4()}/note/send-prescription")
+    assert response.status_code == 401
+
+
+def test_send_prescription_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.post(f"/api/consultations/{uuid.uuid4()}/note/send-prescription")
+    assert response.status_code == 403
+
+
+def test_send_prescription_returns_404_when_no_note(client, db_session):
+    booking_id = create_booking_id(client, db_session)
+    login_as_doctor(client, db_session)
+
+    response = client.post(f"/api/consultations/{booking_id}/note/send-prescription")
+    assert response.status_code == 404
+
+
+def test_send_prescription_returns_409_when_not_approved(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+
+    response = client.post(f"/api/consultations/{booking_id}/note/send-prescription")
+    assert response.status_code == 409
+
+
+def test_send_prescription_returns_422_when_no_email_on_file(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+    client.post(f"/api/consultations/{booking_id}/note/approve")
+
+    response = client.post(f"/api/consultations/{booking_id}/note/send-prescription")
+    assert response.status_code == 422
+
+
+def test_send_prescription_delivers_email_and_marks_sent(client, db_session, monkeypatch):
+    httpx.delete(f"{MAILPIT_API_URL}/api/v1/messages")
+
+    booking_id = create_booking_with_approved_note_and_email(client, db_session, monkeypatch)
+
+    response = client.post(f"/api/consultations/{booking_id}/note/send-prescription")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sent_at"] is not None
+    assert body["sent_to"] == "jane@example.com"
+
+    fetched = client.get(f"/api/consultations/{booking_id}/note")
+    assert fetched.json()["sent_to"] == "jane@example.com"
+
+    mailpit_response = httpx.get(f"{MAILPIT_API_URL}/api/v1/messages")
+    messages = mailpit_response.json()["messages"]
+    assert len(messages) == 1
+    assert messages[0]["To"][0]["Address"] == "jane@example.com"
+    assert messages[0]["Attachments"] == 1

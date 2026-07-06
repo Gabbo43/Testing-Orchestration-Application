@@ -20,6 +20,8 @@ class NoteOut(BaseModel):
     suggestions: list[SuggestionOut]
     prescription_status: Literal["draft", "approved"]
     approved_at: datetime | None
+    sent_at: datetime | None
+    sent_to: str | None
     created_at: datetime
     updated_at: datetime
 

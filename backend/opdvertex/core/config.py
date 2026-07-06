@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     mongo_db_name: str = "opdvertex"
     transcription_service_url: str = "http://transcription:8000"
     summarization_service_url: str = "http://summarization:8000"
+    email_smtp_host: str = "mailpit"
+    email_smtp_port: int = 1025
+    # Plain str, not EmailStr - this is just an SMTP header value, and ".com"
+    # (not ".local") avoids the reserved-TLD validation trap documented above.
+    email_from_address: str = "noreply@opdvertex.com"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,10 +1,14 @@
 import uuid
 
 from pymongo.database import Database
+from sqlalchemy.orm import Session
 
 from opdvertex.modules.notes import repository
 from opdvertex.modules.notes.client import SummarizationClient
+from opdvertex.modules.notes.mailer import EmailSender
+from opdvertex.modules.notes.pdf import generate_prescription_pdf
 from opdvertex.modules.notes.schemas import NoteOut
+from opdvertex.modules.patients import repository as patients_repository
 from opdvertex.modules.transcripts import repository as transcripts_repository
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
 
@@ -21,6 +25,14 @@ class PrescriptionLockedError(Exception):
     pass
 
 
+class PrescriptionNotApprovedError(Exception):
+    pass
+
+
+class NoContactEmailError(Exception):
+    pass
+
+
 def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
     return NoteOut(
         booking_id=booking_id,
@@ -31,6 +43,8 @@ def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
         suggestions=doc["suggestions"],
         prescription_status=doc["prescription_status"],
         approved_at=doc["approved_at"],
+        sent_at=doc["sent_at"],
+        sent_to=doc["sent_to"],
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )
@@ -89,3 +103,25 @@ def approve_prescription(mongo_db: Database, booking_id: uuid.UUID) -> NoteOut:
     if doc is None:
         raise NoteNotFoundError(f"No note for booking {booking_id}.")
     return _to_out(booking_id, doc)
+
+
+def send_prescription(
+    mongo_db: Database, db_session: Session, mailer: EmailSender, booking_id: uuid.UUID
+) -> NoteOut:
+    doc = repository.get_note(mongo_db, booking_id)
+    if doc is None:
+        raise NoteNotFoundError(f"No note for booking {booking_id}.")
+    if doc["prescription_status"] != "approved":
+        raise PrescriptionNotApprovedError(
+            f"Prescription for booking {booking_id} is not approved yet."
+        )
+
+    _booking, patient = patients_repository.get_booking_by_id(db_session, booking_id)
+    if not patient.contact_email:
+        raise NoContactEmailError(f"No email on file for booking {booking_id}.")
+
+    pdf_bytes = generate_prescription_pdf(patient.full_name, doc["medications"], doc["approved_at"])
+    mailer.send_prescription(patient.contact_email, patient.full_name, pdf_bytes)
+
+    updated = repository.mark_sent(mongo_db, booking_id, patient.contact_email)
+    return _to_out(booking_id, updated)

@@ -9,6 +9,7 @@ import {
   postNote,
   postTranscript,
   resolveSuggestion,
+  sendPrescription,
   updateMedications,
   type BookingDetailOut,
   type NoteOut,
@@ -30,6 +31,7 @@ export default function ConsultationDetailPage() {
   const [medicationsDraft, setMedicationsDraft] = useState("");
   const [savingMedications, setSavingMedications] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -150,6 +152,19 @@ export default function ConsultationDetailPage() {
     }
   }
 
+  async function handleSendPrescription() {
+    if (!bookingId) return;
+    setSending(true);
+    try {
+      const result = await sendPrescription(bookingId);
+      setNote(result);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to send the prescription.");
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function handleUpload(audio: Blob) {
     if (!bookingId) return;
     setRecordingState("uploading");
@@ -262,6 +277,14 @@ export default function ConsultationDetailPage() {
                 <p>No medications suggested.</p>
               )}
               <p>Approved{note.approved_at ? ` at ${new Date(note.approved_at).toLocaleString()}` : ""}</p>
+              <button type="button" onClick={handleSendPrescription} disabled={sending}>
+                Send Prescription
+              </button>
+              {note.sent_at && (
+                <p>
+                  Sent to {note.sent_to} at {new Date(note.sent_at).toLocaleString()}
+                </p>
+              )}
             </div>
           ) : (
             <div>
