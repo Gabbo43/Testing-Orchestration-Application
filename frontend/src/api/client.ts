@@ -111,6 +111,8 @@ export interface NoteOut {
   diagnosis: string;
   medications: string[];
   suggestions: Suggestion[];
+  prescription_status: "draft" | "approved";
+  approved_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -318,6 +320,33 @@ export async function resolveSuggestion(
       credentials: "include",
     }
   );
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function updateMedications(
+  bookingId: string,
+  medications: string[]
+): Promise<NoteOut> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/note/medications`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ medications }),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function approvePrescription(bookingId: string): Promise<NoteOut> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/note/approve`, {
+    method: "POST",
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }

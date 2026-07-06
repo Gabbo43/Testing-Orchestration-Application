@@ -21,6 +21,8 @@ const fakeNote = {
   diagnosis: "Viral URI.",
   medications: ["Paracetamol 500mg PRN"],
   suggestions: [],
+  prescription_status: "draft" as const,
+  approved_at: null,
   created_at: "2026-07-02T09:05:00Z",
   updated_at: "2026-07-02T09:05:00Z",
 };
@@ -286,5 +288,81 @@ describe("ConsultationDetailPage", () => {
     expect(await screen.findByText("Accepted")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /accept/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /reject/i })).not.toBeInTheDocument();
+  });
+
+  it("edits and saves the medications, re-rendering with the returned list", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNote);
+    const updateSpy = vi.spyOn(api, "updateMedications").mockResolvedValue({
+      ...fakeNote,
+      medications: ["Ibuprofen 400mg TID"],
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const textarea = await screen.findByLabelText(/medications/i);
+    expect(textarea).toHaveValue("Paracetamol 500mg PRN");
+
+    await user.clear(textarea);
+    await user.type(textarea, "Ibuprofen 400mg TID");
+    await user.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(updateSpy).toHaveBeenCalledWith("b1", ["Ibuprofen 400mg TID"]);
+    expect(await screen.findByDisplayValue("Ibuprofen 400mg TID")).toBeInTheDocument();
+  });
+
+  it("approving the prescription locks it and shows the read-only view", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue(fakeNote);
+    const approveSpy = vi.spyOn(api, "approvePrescription").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /approve/i }));
+
+    expect(approveSpy).toHaveBeenCalledWith("b1");
+    expect(await screen.findByText(/Approved/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/medications/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Paracetamol 500mg PRN")).toBeInTheDocument();
+  });
+
+  it("shows an already-approved prescription as read-only on first render", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Existing transcript text.",
+      created_at: "2026-07-02T09:00:00Z",
+      updated_at: "2026-07-02T09:00:00Z",
+    });
+    vi.spyOn(api, "getNote").mockResolvedValue({
+      ...fakeNote,
+      prescription_status: "approved",
+      approved_at: "2026-07-02T09:10:00Z",
+    });
+
+    renderPage();
+
+    expect(await screen.findByText(/Approved/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/medications/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /approve/i })).not.toBeInTheDocument();
   });
 });

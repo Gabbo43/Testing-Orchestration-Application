@@ -8,7 +8,7 @@ from opdvertex.modules.auth.dependencies import require_role
 from opdvertex.modules.auth.models import DOCTOR, User
 from opdvertex.modules.notes import service
 from opdvertex.modules.notes.client import SummarizationClient, SummarizationServiceError
-from opdvertex.modules.notes.schemas import NoteOut, ResolveSuggestionRequest
+from opdvertex.modules.notes.schemas import NoteOut, ResolveSuggestionRequest, UpdateMedicationsRequest
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
 
 router = APIRouter(prefix="/api/consultations", tags=["notes"])
@@ -56,4 +56,31 @@ def resolve_suggestion(
     try:
         return service.resolve_suggestion(mongo_db, booking_id, suggestion_id, payload.accept)
     except service.SuggestionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch("/{booking_id}/note/medications", response_model=NoteOut)
+def update_medications(
+    booking_id: uuid.UUID,
+    payload: UpdateMedicationsRequest,
+    mongo_db: Database = Depends(get_mongo_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> NoteOut:
+    try:
+        return service.update_medications(mongo_db, booking_id, payload.medications)
+    except service.NoteNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except service.PrescriptionLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/{booking_id}/note/approve", response_model=NoteOut)
+def approve_prescription(
+    booking_id: uuid.UUID,
+    mongo_db: Database = Depends(get_mongo_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> NoteOut:
+    try:
+        return service.approve_prescription(mongo_db, booking_id)
+    except service.NoteNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

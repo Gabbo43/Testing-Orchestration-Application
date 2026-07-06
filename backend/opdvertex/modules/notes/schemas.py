@@ -18,9 +18,15 @@ class NoteOut(BaseModel):
     diagnosis: str
     medications: list[str]
     suggestions: list[SuggestionOut]
+    prescription_status: Literal["draft", "approved"]
+    approved_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
 
 class ResolveSuggestionRequest(BaseModel):
     accept: bool
+
+
+class UpdateMedicationsRequest(BaseModel):
+    medications: list[str]

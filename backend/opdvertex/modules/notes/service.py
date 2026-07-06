@@ -17,6 +17,10 @@ class SuggestionNotFoundError(Exception):
     pass
 
 
+class PrescriptionLockedError(Exception):
+    pass
+
+
 def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
     return NoteOut(
         booking_id=booking_id,
@@ -25,6 +29,8 @@ def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
         diagnosis=doc["diagnosis"],
         medications=doc["medications"],
         suggestions=doc["suggestions"],
+        prescription_status=doc["prescription_status"],
+        approved_at=doc["approved_at"],
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )
@@ -63,4 +69,23 @@ def resolve_suggestion(
     doc = repository.resolve_suggestion(mongo_db, booking_id, suggestion_id, accept)
     if doc is None:
         raise SuggestionNotFoundError(f"No suggestion {suggestion_id} for booking {booking_id}.")
+    return _to_out(booking_id, doc)
+
+
+def update_medications(mongo_db: Database, booking_id: uuid.UUID, medications: list[str]) -> NoteOut:
+    doc = repository.get_note(mongo_db, booking_id)
+    if doc is None:
+        raise NoteNotFoundError(f"No note for booking {booking_id}.")
+    if doc["prescription_status"] == "approved":
+        raise PrescriptionLockedError(
+            f"Prescription for booking {booking_id} is approved and locked."
+        )
+    updated = repository.update_medications(mongo_db, booking_id, medications)
+    return _to_out(booking_id, updated)
+
+
+def approve_prescription(mongo_db: Database, booking_id: uuid.UUID) -> NoteOut:
+    doc = repository.approve_prescription(mongo_db, booking_id)
+    if doc is None:
+        raise NoteNotFoundError(f"No note for booking {booking_id}.")
     return _to_out(booking_id, doc)

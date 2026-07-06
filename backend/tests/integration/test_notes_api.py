@@ -208,3 +208,104 @@ def test_resolve_suggestion_returns_404_for_unknown_suggestion_id(client, db_ses
         f"/api/consultations/{booking_id}/note/suggestions/{uuid.uuid4()}", json={"accept": True}
     )
     assert response.status_code == 404
+
+
+def create_booking_with_note(client, db_session, monkeypatch) -> str:
+    from opdvertex.modules.notes.client import SummarizationClient
+
+    booking_id = create_booking_with_transcript(client, db_session, monkeypatch)
+    monkeypatch.setattr(SummarizationClient, "summarize", lambda self, transcript_text: FAKE_NOTE)
+    client.post(f"/api/consultations/{booking_id}/note")
+    return booking_id
+
+
+def test_update_medications_persists_and_returns_updated_list(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/medications",
+        json={"medications": ["Ibuprofen 400mg TID"]},
+    )
+    assert response.status_code == 200
+    assert response.json()["medications"] == ["Ibuprofen 400mg TID"]
+
+    fetched = client.get(f"/api/consultations/{booking_id}/note")
+    assert fetched.json()["medications"] == ["Ibuprofen 400mg TID"]
+
+
+def test_update_medications_without_session_returns_401(client):
+    response = client.patch(
+        f"/api/consultations/{uuid.uuid4()}/note/medications", json={"medications": []}
+    )
+    assert response.status_code == 401
+
+
+def test_update_medications_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.patch(
+        f"/api/consultations/{uuid.uuid4()}/note/medications", json={"medications": []}
+    )
+    assert response.status_code == 403
+
+
+def test_update_medications_returns_404_when_no_note(client, db_session):
+    booking_id = create_booking_id(client, db_session)
+    login_as_doctor(client, db_session)
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/medications", json={"medications": []}
+    )
+    assert response.status_code == 404
+
+
+def test_update_medications_returns_409_when_already_approved(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+    client.post(f"/api/consultations/{booking_id}/note/approve")
+
+    response = client.patch(
+        f"/api/consultations/{booking_id}/note/medications",
+        json={"medications": ["Ibuprofen 400mg TID"]},
+    )
+    assert response.status_code == 409
+
+    fetched = client.get(f"/api/consultations/{booking_id}/note")
+    assert fetched.json()["medications"] == FAKE_NOTE["medications"]
+
+
+def test_approve_prescription_locks_it(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+
+    response = client.post(f"/api/consultations/{booking_id}/note/approve")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["prescription_status"] == "approved"
+    assert body["approved_at"] is not None
+
+
+def test_approve_prescription_is_idempotent(client, db_session, monkeypatch):
+    booking_id = create_booking_with_note(client, db_session, monkeypatch)
+
+    first = client.post(f"/api/consultations/{booking_id}/note/approve").json()
+    second = client.post(f"/api/consultations/{booking_id}/note/approve").json()
+
+    assert second["prescription_status"] == "approved"
+    assert second["approved_at"] == first["approved_at"]
+
+
+def test_approve_prescription_without_session_returns_401(client):
+    response = client.post(f"/api/consultations/{uuid.uuid4()}/note/approve")
+    assert response.status_code == 401
+
+
+def test_approve_prescription_as_admin_returns_403(client, db_session):
+    login_as_admin(client, db_session)
+    response = client.post(f"/api/consultations/{uuid.uuid4()}/note/approve")
+    assert response.status_code == 403
+
+
+def test_approve_prescription_returns_404_when_no_note(client, db_session):
+    booking_id = create_booking_id(client, db_session)
+    login_as_doctor(client, db_session)
+
+    response = client.post(f"/api/consultations/{booking_id}/note/approve")
+    assert response.status_code == 404

@@ -63,4 +63,16 @@ test("doctor can open a consultation, record, and see a transcript state after s
   // flagged zero or several suggestions from this garbled synthetic-audio
   // transcript is exactly as unpredictable as the note content above.
   await expect(page.getByRole("heading", { name: "Clinical Alerts" })).toBeVisible();
+
+  // Editing and approving the prescription are fully deterministic (no LLM
+  // involved), unlike generation above, so this can assert real content.
+  const medicationsField = page.getByLabel(/medications/i);
+  await medicationsField.fill("Ibuprofen 400mg TID");
+  await page.getByRole("button", { name: /^save$/i }).click();
+  await expect(medicationsField).toHaveValue("Ibuprofen 400mg TID");
+
+  await page.getByRole("button", { name: /^approve$/i }).click();
+  await expect(page.getByText(/Approved/)).toBeVisible();
+  await expect(medicationsField).not.toBeVisible();
+  await expect(page.getByText("Ibuprofen 400mg TID")).toBeVisible();
 });
