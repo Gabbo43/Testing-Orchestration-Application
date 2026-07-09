@@ -18,6 +18,14 @@ def _validate(data: dict) -> dict:
     for key in REQUIRED_KEYS:
         if key not in data:
             raise ValueError(f"missing key: {key}")
+    # Small models occasionally nest a field as an object (e.g. {"chief
+    # complaint": "...", "duration": "..."}) instead of a plain string.
+    # Catching that here lets the existing retry-once path handle it,
+    # rather than it slipping through as an uncaught response-model
+    # validation error at the FastAPI layer.
+    for key in ("history", "examination", "diagnosis"):
+        if not isinstance(data[key], str):
+            raise ValueError(f"{key} must be a string")
     if not isinstance(data["medications"], list):
         raise ValueError("medications must be a list")
     if not isinstance(data["suggestions"], list):

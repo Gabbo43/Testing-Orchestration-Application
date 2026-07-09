@@ -20,6 +20,7 @@ def upsert_note(mongo_db: Database, booking_id: uuid.UUID, note: dict) -> dict[s
         "approved_at": None,
         "sent_at": None,
         "sent_to": None,
+        "generation_ms": note["generation_ms"],
         "created_at": existing["created_at"] if existing else now,
         "updated_at": now,
     }

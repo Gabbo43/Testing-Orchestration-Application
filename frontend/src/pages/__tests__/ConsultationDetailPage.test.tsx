@@ -25,6 +25,7 @@ const fakeNote = {
   approved_at: null,
   sent_at: null,
   sent_to: null,
+  generation_ms: 1500,
   created_at: "2026-07-02T09:05:00Z",
   updated_at: "2026-07-02T09:05:00Z",
 };

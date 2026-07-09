@@ -26,6 +26,10 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+  "slow: talks to a real external service (e.g. summarization/Ollama), excluded from the default run",
+]
+addopts = "-m 'not slow'"
 
 [build-system]
 requires = ["hatchling"]

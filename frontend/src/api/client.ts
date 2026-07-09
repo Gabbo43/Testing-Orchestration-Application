@@ -115,6 +115,7 @@ export interface NoteOut {
   approved_at: string | null;
   sent_at: string | null;
   sent_to: string | null;
+  generation_ms: number;
   created_at: string;
   updated_at: string;
 }

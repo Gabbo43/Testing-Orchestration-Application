@@ -1,3 +1,5 @@
+import logging
+import time
 import uuid
 
 from pymongo.database import Database
@@ -33,6 +35,9 @@ class NoContactEmailError(Exception):
     pass
 
 
+logger = logging.getLogger(__name__)
+
+
 def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
     return NoteOut(
         booking_id=booking_id,
@@ -45,6 +50,7 @@ def _to_out(booking_id: uuid.UUID, doc: dict) -> NoteOut:
         approved_at=doc["approved_at"],
         sent_at=doc["sent_at"],
         sent_to=doc["sent_to"],
+        generation_ms=doc["generation_ms"],
         created_at=doc["created_at"],
         updated_at=doc["updated_at"],
     )
@@ -65,7 +71,19 @@ def create_note(mongo_db: Database, client: SummarizationClient, booking_id: uui
     if transcript is None:
         raise TranscriptNotFoundError(f"No transcript for booking {booking_id}.")
 
+    # Measures exactly the AC's window (KAN-14): from a transcript already
+    # in hand, through the LLM call - transcription itself is excluded by
+    # the AC's own "from finishing transcription" wording.
+    start = time.perf_counter()
     note = _attach_suggestion_ids(client.summarize(transcript["text"]))
+    generation_ms = round((time.perf_counter() - start) * 1000)
+    note["generation_ms"] = generation_ms
+    logger.info(
+        "Note generation for booking %s took %dms (KAN-14 target: <5000ms on GPU hardware)",
+        booking_id,
+        generation_ms,
+    )
+
     doc = repository.upsert_note(mongo_db, booking_id, note)
     return _to_out(booking_id, doc)
 

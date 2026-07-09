@@ -22,6 +22,7 @@ class NoteOut(BaseModel):
     approved_at: datetime | None
     sent_at: datetime | None
     sent_to: str | None
+    generation_ms: int
     created_at: datetime
     updated_at: datetime
 
