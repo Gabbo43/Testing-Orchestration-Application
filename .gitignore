@@ -1,0 +1,12 @@
+node_modules/
+.env
+*.log
+outputs/*
+!outputs/.gitkeep
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
