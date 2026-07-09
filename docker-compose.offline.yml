@@ -1,0 +1,30 @@
+# Verifies KAN-12 (Zero External Data Leakage): overlaying this file forces
+# every runtime service onto a network with no route to the outside
+# internet. Run AFTER the ollama model has already been pulled at least
+# once (docker-compose.yml's normal first run) - this file intentionally
+# does not change that documented one-time setup trade-off, it only proves
+# steady-state RUNTIME needs no internet.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d --build
+#
+# See OFFLINE-VERIFICATION.md for the full verification procedure.
+
+networks:
+  offline:
+    internal: true
+
+services:
+  db:
+    networks: [offline]
+  mongo:
+    networks: [offline]
+  transcription:
+    networks: [offline]
+  ollama:
+    networks: [offline]
+  summarization:
+    networks: [offline]
+  mailpit:
+    networks: [offline]
+  backend:
+    networks: [offline]

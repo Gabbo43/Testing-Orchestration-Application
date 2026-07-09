@@ -23,4 +23,9 @@ RUN uv run python -c "from faster_whisper import WhisperModel; WhisperModel('bas
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "transcription.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --no-sync: `uv run` re-verifies/rebuilds the local project package on every
+# invocation by default, which needs network access to fetch build backends
+# (hatchling) if anything looks stale - a real risk on a container restart
+# with no internet (KAN-12). The image is already correctly synced at build
+# time above; runtime should never need to touch the network again.
+CMD ["uv", "run", "--no-sync", "uvicorn", "transcription.main:app", "--host", "0.0.0.0", "--port", "8000"]

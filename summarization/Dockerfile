@@ -12,4 +12,7 @@ RUN uv sync
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "summarization.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --no-sync: see transcription/Dockerfile's comment (KAN-12) - avoids `uv
+# run` needing network access on every container start to re-verify the
+# already-synced environment.
+CMD ["uv", "run", "--no-sync", "uvicorn", "summarization.main:app", "--host", "0.0.0.0", "--port", "8000"]
