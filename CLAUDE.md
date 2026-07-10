@@ -10,7 +10,7 @@ implement a ticket here; you only need this repo's own `.mcp.json` (already
 present) and an authorized `/mcp` session to read/write Jira directly. If a
 ticket's original source brief or backlog review is needed for extra context,
 it lives in the sibling repo at `../ai-dev-orchestra/inputs/` or
-`../ai-dev-orchestra/outputs/backlog.review.md`.
+`../ai-dev-orchestra/outputs/backlog-*.review.md`.
 
 You read tickets via the Atlassian MCP server — do not ask the user to paste
 ticket text manually if MCP access is available.
@@ -37,7 +37,7 @@ human.
    then `/mcp` inside a session rooted in this repo, if not already done).
    Read its summary, description, acceptance criteria, and any linked
    Epic/NFR tickets for context. Check the sibling orchestrator repo's
-   `inputs/`/`outputs/backlog.review.md` too if the ticket needs that
+   `inputs/`/`outputs/backlog-*.review.md` too if the ticket needs that
    original framing.
 2. **Explain back** in plain English what you understood: the goal, the acceptance
    criteria, and how it fits the linked Epic/NFRs. This is a comprehension check,
