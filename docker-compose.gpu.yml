@@ -1,0 +1,22 @@
+# KAN-21: GPU-Accelerated LLM Inference (Ollama)
+# Opt-in overlay - Compose has no "use GPU if present, else skip" switch, so
+# a GPU device reservation can't live in the base docker-compose.yml: on a
+# host without the NVIDIA Container Toolkit it would hard-fail container
+# creation instead of gracefully falling back to CPU. Applying this file is
+# therefore an explicit choice made by hosts that actually have a compatible
+# NVIDIA GPU + CUDA drivers - everyone else just runs docker-compose.yml
+# alone and gets the existing CPU-only Ollama, unchanged.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#
+# See GPU-VERIFICATION.md for how to confirm the GPU is actually in use.
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
