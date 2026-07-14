@@ -25,7 +25,7 @@ test("a logged-in doctor can access the queue dashboard", async ({ page }) => {
 
   await login(page, doctorEmail, doctorPassword);
   await expect(page).toHaveURL(/\/queue$/);
-  await expect(page.getByRole("heading", { name: /consultation queue/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /doctor dashboard/i })).toBeVisible();
 });
 
 test("calling the next patient with no valid doctor session is rejected by the API", async ({

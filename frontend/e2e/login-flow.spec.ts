@@ -32,7 +32,7 @@ test("logging in with the seeded bootstrap admin redirects to the booking portal
   await expect(page.getByRole("heading", { name: /book a patient/i })).toBeVisible();
 });
 
-test("logging in with the seeded demo doctor redirects to the consultation queue", async ({
+test("logging in with the seeded demo doctor redirects to the doctor dashboard", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -41,7 +41,7 @@ test("logging in with the seeded demo doctor redirects to the consultation queue
   await page.getByRole("button", { name: /log in/i }).click();
 
   await expect(page).toHaveURL(/\/queue$/);
-  await expect(page.getByRole("heading", { name: /consultation queue/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /doctor dashboard/i })).toBeVisible();
 });
 
 test("logging in with the seeded demo patient redirects to their bookings", async ({ page }) => {

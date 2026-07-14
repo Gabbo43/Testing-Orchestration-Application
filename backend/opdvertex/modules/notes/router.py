@@ -11,7 +11,12 @@ from opdvertex.modules.auth.models import DOCTOR, User
 from opdvertex.modules.notes import service
 from opdvertex.modules.notes.client import SummarizationClient, SummarizationServiceError
 from opdvertex.modules.notes.mailer import EmailDeliveryError, EmailSender
-from opdvertex.modules.notes.schemas import NoteOut, ResolveSuggestionRequest, UpdateMedicationsRequest
+from opdvertex.modules.notes.schemas import (
+    NoteOut,
+    PrescriptionsOut,
+    ResolveSuggestionRequest,
+    UpdateMedicationsRequest,
+)
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
 
 router = APIRouter(prefix="/api/consultations", tags=["notes"])
@@ -111,3 +116,12 @@ def send_prescription(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except EmailDeliveryError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/prescriptions", response_model=PrescriptionsOut)
+def read_prescriptions(
+    mongo_db: Database = Depends(get_mongo_db),
+    db_session: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> PrescriptionsOut:
+    return service.list_prescriptions(mongo_db, db_session)

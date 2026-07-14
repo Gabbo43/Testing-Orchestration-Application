@@ -91,6 +91,37 @@ export interface BookingDetailOut {
   booked_at: string;
 }
 
+export interface AppointmentsOut {
+  count: number;
+  entries: BookingDetailOut[];
+}
+
+export interface PatientOut {
+  patient_id: string;
+  full_name: string;
+  date_of_birth: string;
+  contact_phone: string | null;
+  contact_email: string | null;
+}
+
+export interface PatientsOut {
+  count: number;
+  entries: PatientOut[];
+}
+
+export interface PrescriptionSummaryOut {
+  booking_id: string;
+  full_name: string;
+  prescription_status: "draft" | "approved";
+  medications: string[];
+  sent_at: string | null;
+}
+
+export interface PrescriptionsOut {
+  count: number;
+  entries: PrescriptionSummaryOut[];
+}
+
 export interface TranscriptOut {
   booking_id: string;
   text: string;
@@ -250,6 +281,32 @@ export async function getMyBookings(): Promise<MyBookingsOut> {
 
 export async function getBooking(bookingId: string): Promise<BookingDetailOut> {
   const response = await fetch(`${API_BASE_URL}/api/bookings/${bookingId}`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getAppointments(): Promise<AppointmentsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/bookings`, { credentials: "include" });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getPatients(): Promise<PatientsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/patients`, { credentials: "include" });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getPrescriptions(): Promise<PrescriptionsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/consultations/prescriptions`, {
     credentials: "include",
   });
   if (!response.ok) {
