@@ -24,6 +24,20 @@ free-form content). When planning a ticket, decide which store its data
 belongs in using this split rather than defaulting to one database for
 everything.
 
+### Image/illustration assets (decided during UI-requirements planning)
+
+Gemini's free tier grants **zero quota for image generation** — the sibling
+orchestrator repo's `npm run visual -- <KEY> image` fails with a
+`429 RESOURCE_EXHAUSTED` / `limit: 0` error unless billing is enabled, which
+this project isn't doing. Since you're skipping billing: when a ticket needs
+illustrations or a logo (e.g. KAN-27 doctor illustrations, KAN-28 logo +
+favicon), do not attempt to generate images via Gemini. Instead, source free,
+permissively-licensed illustration assets (unDraw, Storyset, or similar
+MIT/CC0-licensed sources) for artwork, and build a simple geometric/text-based
+logo (e.g. hand-authored SVG) rather than relying on AI-generated art. This
+should happen naturally as part of implementing the relevant ticket — no
+separate setup needed.
+
 ## When asked to implement a ticket (e.g. "implement PROJ-12")
 
 Follow these three stages **in order**. Do not skip ahead — implementation code
