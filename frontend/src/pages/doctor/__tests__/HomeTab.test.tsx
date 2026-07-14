@@ -2,8 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import QueuePage from "../QueuePage";
-import * as api from "../../api/client";
+import HomeTab from "../HomeTab";
+import * as api from "../../../api/client";
 
 const waitingEntries = [
   {
@@ -30,15 +30,15 @@ function mockEmptyConsultations() {
   return vi.spyOn(api, "getConsultations").mockResolvedValue({ count: 0, entries: [] });
 }
 
-function renderQueuePage() {
+function renderHomeTab() {
   return render(
     <MemoryRouter>
-      <QueuePage />
+      <HomeTab />
     </MemoryRouter>
   );
 }
 
-describe("QueuePage", () => {
+describe("HomeTab", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -47,7 +47,7 @@ describe("QueuePage", () => {
     vi.spyOn(api, "getQueue").mockResolvedValue({ count: 2, entries: waitingEntries });
     mockEmptyConsultations();
 
-    renderQueuePage();
+    renderHomeTab();
 
     const rows = await screen.findAllByRole("row");
     // rows[0] is the header row
@@ -59,7 +59,7 @@ describe("QueuePage", () => {
     vi.spyOn(api, "getQueue").mockResolvedValue({ count: 0, entries: [] });
     mockEmptyConsultations();
 
-    renderQueuePage();
+    renderHomeTab();
 
     expect(await screen.findByText("No patients waiting.")).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("QueuePage", () => {
     vi.spyOn(api, "getQueue").mockResolvedValue({ count: 2, entries: waitingEntries });
     mockEmptyConsultations();
 
-    renderQueuePage();
+    renderHomeTab();
 
     const rows = await screen.findAllByRole("row");
     expect(
@@ -94,7 +94,7 @@ describe("QueuePage", () => {
     });
 
     const user = userEvent.setup();
-    renderQueuePage();
+    renderHomeTab();
 
     const button = await screen.findByRole("button", { name: /call into consultation/i });
     const callsBefore = getQueueSpy.mock.calls.length;
@@ -115,13 +115,13 @@ describe("QueuePage", () => {
           patient_id: "p3",
           full_name: "Carol",
           reason_for_visit: "Annual physical",
-          status: "in_consultation",
           called_at: "2026-07-02T09:15:00Z",
+          status: "in_consultation",
         },
       ],
     });
 
-    renderQueuePage();
+    renderHomeTab();
 
     expect(await screen.findByText("Carol")).toBeInTheDocument();
   });

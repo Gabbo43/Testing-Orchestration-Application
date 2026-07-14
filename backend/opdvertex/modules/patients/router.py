@@ -8,12 +8,14 @@ from opdvertex.modules.auth.dependencies import require_role
 from opdvertex.modules.auth.models import ADMIN, DOCTOR, PATIENT, User
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
+    AppointmentsOut,
     BookingCreate,
     BookingDetailOut,
     BookingOut,
     ConsultationOut,
     ConsultationsOut,
     MyBookingsOut,
+    PatientsOut,
     QueueOut,
 )
 
@@ -74,3 +76,19 @@ def read_booking(
         return service.get_booking(db, booking_id)
     except service.BookingNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/bookings", response_model=AppointmentsOut)
+def read_all_bookings(
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> AppointmentsOut:
+    return service.get_all_bookings(db)
+
+
+@router.get("/patients", response_model=PatientsOut)
+def read_all_patients(
+    db: Session = Depends(get_db),
+    _doctor: User = Depends(require_role(DOCTOR)),
+) -> PatientsOut:
+    return service.get_all_patients(db)

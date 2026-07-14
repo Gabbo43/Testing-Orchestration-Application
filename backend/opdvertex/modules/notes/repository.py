@@ -95,3 +95,9 @@ def mark_sent(mongo_db: Database, booking_id: uuid.UUID, sent_to: str) -> dict[s
     doc["updated_at"] = datetime.now(timezone.utc)
     mongo_db.notes.replace_one({"_id": str(booking_id)}, doc)
     return mongo_db.notes.find_one({"_id": str(booking_id)})
+
+
+def list_all_notes(mongo_db: Database) -> list[dict[str, Any]]:
+    """Every note document - each one already represents a generated prescription,
+    most recently updated first."""
+    return list(mongo_db.notes.find({}).sort("updated_at", -1))

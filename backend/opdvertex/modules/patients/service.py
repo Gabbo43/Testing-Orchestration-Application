@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from opdvertex.modules.patients import repository
 from opdvertex.modules.patients.models import WAITING
 from opdvertex.modules.patients.schemas import (
+    AppointmentsOut,
     BookingCreate,
     BookingDetailOut,
     BookingOut,
@@ -13,6 +14,8 @@ from opdvertex.modules.patients.schemas import (
     ConsultationsOut,
     MyBookingOut,
     MyBookingsOut,
+    PatientOut,
+    PatientsOut,
     QueueOut,
 )
 
@@ -139,3 +142,34 @@ def get_booking(db: Session, booking_id: uuid.UUID) -> BookingDetailOut:
         status=booking.status,
         booked_at=booking.booked_at,
     )
+
+
+def get_all_bookings(db: Session) -> AppointmentsOut:
+    rows = repository.get_all_bookings(db)
+    entries = [
+        BookingDetailOut(
+            booking_id=booking.id,
+            patient_id=patient.id,
+            full_name=patient.full_name,
+            reason_for_visit=booking.reason_for_visit,
+            status=booking.status,
+            booked_at=booking.booked_at,
+        )
+        for booking, patient in rows
+    ]
+    return AppointmentsOut(count=len(entries), entries=entries)
+
+
+def get_all_patients(db: Session) -> PatientsOut:
+    patients = repository.get_all_patients(db)
+    entries = [
+        PatientOut(
+            patient_id=patient.id,
+            full_name=patient.full_name,
+            date_of_birth=patient.date_of_birth,
+            contact_phone=patient.contact_phone,
+            contact_email=patient.contact_email,
+        )
+        for patient in patients
+    ]
+    return PatientsOut(count=len(entries), entries=entries)

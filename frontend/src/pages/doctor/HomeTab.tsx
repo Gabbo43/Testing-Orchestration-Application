@@ -7,11 +7,11 @@ import {
   getQueue,
   type ConsultationsOut,
   type QueueOut,
-} from "../api/client";
+} from "../../api/client";
 
 const POLL_INTERVAL_MS = 5000;
 
-export default function QueuePage() {
+export default function HomeTab() {
   const [queue, setQueue] = useState<QueueOut | null>(null);
   const [consultations, setConsultations] = useState<ConsultationsOut | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +50,7 @@ export default function QueuePage() {
   }
 
   return (
-    <main>
-      <h1>Consultation Queue</h1>
+    <>
       <p>
         <Link to="/">Book another patient</Link>
       </p>
@@ -124,6 +123,6 @@ export default function QueuePage() {
           </tbody>
         </table>
       )}
-    </main>
+    </>
   );
 }

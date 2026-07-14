@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import BookingPage from "./pages/BookingPage";
-import QueuePage from "./pages/QueuePage";
+import DoctorDashboardPage from "./pages/DoctorDashboardPage";
 import LoginPage from "./pages/LoginPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
 import PatientRegisterPage from "./pages/PatientRegisterPage";
@@ -26,7 +26,7 @@ function App() {
           path="/queue"
           element={
             <RequireRole role="doctor">
-              <QueuePage />
+              <DoctorDashboardPage />
             </RequireRole>
           }
         />

@@ -67,3 +67,21 @@ class BookingDetailOut(BaseModel):
     reason_for_visit: str
     status: str
     booked_at: datetime
+
+
+class AppointmentsOut(BaseModel):
+    count: int
+    entries: list[BookingDetailOut]
+
+
+class PatientOut(BaseModel):
+    patient_id: uuid.UUID
+    full_name: str
+    date_of_birth: date
+    contact_phone: str | None
+    contact_email: str | None
+
+
+class PatientsOut(BaseModel):
+    count: int
+    entries: list[PatientOut]

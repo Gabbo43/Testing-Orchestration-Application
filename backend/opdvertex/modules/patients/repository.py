@@ -106,3 +106,18 @@ def get_bookings_for_email(db: Session, email: str) -> list[tuple[Booking, Patie
         .order_by(Booking.booked_at.desc())
     )
     return list(db.execute(stmt).all())
+
+
+def get_all_bookings(db: Session) -> list[tuple[Booking, Patient]]:
+    """(booking, patient) for every booking regardless of status, most recent first."""
+    stmt = (
+        select(Booking, Patient)
+        .join(Patient, Patient.id == Booking.patient_id)
+        .order_by(Booking.booked_at.desc())
+    )
+    return list(db.execute(stmt).all())
+
+
+def get_all_patients(db: Session) -> list[Patient]:
+    stmt = select(Patient).order_by(Patient.full_name)
+    return list(db.execute(stmt).scalars().all())

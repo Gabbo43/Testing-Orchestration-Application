@@ -9,7 +9,7 @@ from opdvertex.modules.notes import repository
 from opdvertex.modules.notes.client import SummarizationClient
 from opdvertex.modules.notes.mailer import EmailSender
 from opdvertex.modules.notes.pdf import generate_prescription_pdf
-from opdvertex.modules.notes.schemas import NoteOut
+from opdvertex.modules.notes.schemas import NoteOut, PrescriptionSummaryOut, PrescriptionsOut
 from opdvertex.modules.patients import repository as patients_repository
 from opdvertex.modules.transcripts import repository as transcripts_repository
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
@@ -143,3 +143,24 @@ def send_prescription(
 
     updated = repository.mark_sent(mongo_db, booking_id, patient.contact_email)
     return _to_out(booking_id, updated)
+
+
+def list_prescriptions(mongo_db: Database, db_session: Session) -> PrescriptionsOut:
+    docs = repository.list_all_notes(mongo_db)
+    entries = []
+    for doc in docs:
+        booking_id = uuid.UUID(doc["_id"])
+        row = patients_repository.get_booking_by_id(db_session, booking_id)
+        if row is None:
+            continue
+        _booking, patient = row
+        entries.append(
+            PrescriptionSummaryOut(
+                booking_id=booking_id,
+                full_name=patient.full_name,
+                prescription_status=doc["prescription_status"],
+                medications=doc["medications"],
+                sent_at=doc["sent_at"],
+            )
+        )
+    return PrescriptionsOut(count=len(entries), entries=entries)

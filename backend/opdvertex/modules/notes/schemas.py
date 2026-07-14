@@ -33,3 +33,16 @@ class ResolveSuggestionRequest(BaseModel):
 
 class UpdateMedicationsRequest(BaseModel):
     medications: list[str]
+
+
+class PrescriptionSummaryOut(BaseModel):
+    booking_id: uuid.UUID
+    full_name: str
+    prescription_status: Literal["draft", "approved"]
+    medications: list[str]
+    sent_at: datetime | None
+
+
+class PrescriptionsOut(BaseModel):
+    count: int
+    entries: list[PrescriptionSummaryOut]
