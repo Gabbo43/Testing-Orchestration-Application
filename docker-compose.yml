@@ -80,6 +80,10 @@ services:
       CORS_ORIGINS: http://localhost:5173
       BOOTSTRAP_ADMIN_EMAIL: admin@opdvertex.com
       BOOTSTRAP_ADMIN_PASSWORD: dev-admin-password
+      SEED_DOCTOR_EMAIL: doctor@opdvertex.com
+      SEED_DOCTOR_PASSWORD: dev-doctor-password
+      SEED_PATIENT_EMAIL: patient@opdvertex.com
+      SEED_PATIENT_PASSWORD: dev-patient-password
       COOKIE_SECURE: "false"
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB_NAME: opdvertex

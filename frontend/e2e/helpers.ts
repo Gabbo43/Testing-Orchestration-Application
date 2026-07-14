@@ -3,6 +3,12 @@ import { expect, type Page } from "@playwright/test";
 export const BOOTSTRAP_ADMIN_EMAIL = "admin@opdvertex.com";
 export const BOOTSTRAP_ADMIN_PASSWORD = "dev-admin-password";
 
+export const SEED_DOCTOR_EMAIL = "doctor@opdvertex.com";
+export const SEED_DOCTOR_PASSWORD = "dev-doctor-password";
+
+export const SEED_PATIENT_EMAIL = "patient@opdvertex.com";
+export const SEED_PATIENT_PASSWORD = "dev-patient-password";
+
 export async function login(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
