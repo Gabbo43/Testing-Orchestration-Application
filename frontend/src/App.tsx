@@ -7,10 +7,12 @@ import PatientRegisterPage from "./pages/PatientRegisterPage";
 import PatientDashboardPage from "./pages/PatientDashboardPage";
 import ConsultationDetailPage from "./pages/ConsultationDetailPage";
 import RequireRole from "./components/RequireRole";
+import SiteHeader from "./components/SiteHeader";
 
 function App() {
   return (
     <BrowserRouter>
+      <SiteHeader />
       <Routes>
         <Route
           path="/"
