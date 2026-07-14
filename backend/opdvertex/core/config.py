@@ -11,6 +11,14 @@ class Settings(BaseSettings):
     # unable to log in through the API's own validation.
     bootstrap_admin_email: str = "admin@opdvertex.com"
     bootstrap_admin_password: str | None = None
+    # Demo doctor/patient accounts (KAN-24) - unlike the admin bootstrap
+    # above, these are optional: unset in an environment, seeding is
+    # silently skipped rather than raising, since these are a local/dev
+    # convenience, not a requirement for the system to be usable.
+    seed_doctor_email: str = "doctor@opdvertex.com"
+    seed_doctor_password: str | None = None
+    seed_patient_email: str = "patient@opdvertex.com"
+    seed_patient_password: str | None = None
     cookie_secure: bool = False
     mongo_url: str = "mongodb://localhost:27017"
     mongo_db_name: str = "opdvertex"
