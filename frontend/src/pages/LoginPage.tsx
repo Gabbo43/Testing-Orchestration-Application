@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError, login } from "../api/client";
 import { roleHomePath } from "../roleHome";
+import doctorsIllustration from "../assets/illustrations/undraw_doctors.svg";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -26,38 +27,46 @@ export default function LoginPage() {
 
   return (
     <main>
-      <h1>Log In</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+      <div className="landing">
+        <div className="landing-illustration">
+          <img src={doctorsIllustration} alt="Friendly cartoon-style illustration of two doctors" />
         </div>
-        <div>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+
+        <div className="login-box">
+          <h1>Log In</h1>
+          <form onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={submitting}>
+              {submitting ? "Logging in..." : "Log in"}
+            </button>
+          </form>
+
+          {error && <p role="alert">{error}</p>}
+
+          <p>
+            Patient? <Link to="/register">Register here</Link>
+          </p>
         </div>
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Logging in..." : "Log in"}
-        </button>
-      </form>
-
-      {error && <p role="alert">{error}</p>}
-
-      <p>
-        Patient? <Link to="/register">Register here</Link>
-      </p>
+      </div>
     </main>
   );
 }
