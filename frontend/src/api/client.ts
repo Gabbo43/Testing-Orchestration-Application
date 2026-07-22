@@ -413,10 +413,15 @@ export async function getTranscript(bookingId: string): Promise<TranscriptOut | 
   return response.json();
 }
 
-export async function postTranscript(bookingId: string, audio: Blob): Promise<TranscriptOut> {
+export async function postTranscript(
+  bookingId: string,
+  audio: Blob,
+  append = false
+): Promise<TranscriptOut> {
   const formData = new FormData();
   formData.append("file", audio, "recording.webm");
-  const response = await fetch(`${API_BASE_URL}/api/consultations/${bookingId}/transcript`, {
+  const url = `${API_BASE_URL}/api/consultations/${bookingId}/transcript${append ? "?append=true" : ""}`;
+  const response = await fetch(url, {
     method: "POST",
     body: formData,
     credentials: "include",

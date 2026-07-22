@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pymongo.database import Database
 
 from opdvertex.core.mongo import get_mongo_db
@@ -21,6 +21,7 @@ def get_transcription_client() -> TranscriptionClient:
 def record_transcript(
     booking_id: uuid.UUID,
     file: UploadFile = File(...),
+    append: bool = Query(False),
     mongo_db: Database = Depends(get_mongo_db),
     client: TranscriptionClient = Depends(get_transcription_client),
     _doctor: User = Depends(require_role(DOCTOR)),
@@ -28,7 +29,12 @@ def record_transcript(
     audio_bytes = file.file.read()
     try:
         return service.create_transcript(
-            mongo_db, client, booking_id, audio_bytes, file.filename or "recording"
+            mongo_db,
+            client,
+            booking_id,
+            audio_bytes,
+            file.filename or "recording",
+            append=append,
         )
     except TranscriptionServiceError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

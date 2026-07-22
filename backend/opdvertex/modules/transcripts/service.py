@@ -26,9 +26,11 @@ def create_transcript(
     booking_id: uuid.UUID,
     audio_bytes: bytes,
     filename: str,
+    *,
+    append: bool = False,
 ) -> TranscriptOut:
     text = client.transcribe(audio_bytes, filename)
-    doc = repository.upsert_transcript(mongo_db, booking_id, text)
+    doc = repository.upsert_transcript(mongo_db, booking_id, text, append=append)
     return _to_out(booking_id, doc)
 
 

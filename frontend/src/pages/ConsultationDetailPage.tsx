@@ -19,6 +19,15 @@ import {
 type RecordingState = "idle" | "recording" | "uploading";
 type NoteState = "idle" | "generating";
 
+// Rolling near-live transcription: instead of one long recording uploaded
+// once at the end, the mic stays open the whole time but re-records in
+// back-to-back short segments, each transcribed independently through the
+// existing single-shot pipeline as soon as it completes. A single long
+// MediaRecorder with the `timeslice` option can't be used for this - only
+// its first emitted chunk contains the container header, so later slices
+// aren't independently valid/decodable audio files on their own.
+const SEGMENT_DURATION_MS = 8000;
+
 export default function ConsultationDetailPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const [booking, setBooking] = useState<BookingDetailOut | null>(null);
@@ -33,8 +42,11 @@ export default function ConsultationDetailPage() {
   const [approving, setApproving] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const streamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const segmentTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopRequestedRef = useRef(false);
+  const isFirstSegmentRef = useRef(true);
 
   // Keyed on the medications *content*, not the `note` object identity, so
   // an unrelated update (e.g. accepting a suggestion, which only touches
@@ -84,29 +96,63 @@ export default function ConsultationDetailPage() {
     load();
   }, [load]);
 
+  function startSegment() {
+    const stream = streamRef.current;
+    if (!stream) return;
+    const recorder = new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.onstop = () => {
+      void handleSegmentUpload(new Blob(chunks, { type: recorder.mimeType }));
+    };
+    mediaRecorderRef.current = recorder;
+    recorder.start();
+    segmentTimeoutRef.current = setTimeout(() => recorder.stop(), SEGMENT_DURATION_MS);
+  }
+
   async function handleStartRecording() {
     setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        void handleUpload(new Blob(chunksRef.current, { type: recorder.mimeType }));
-      };
-      mediaRecorderRef.current = recorder;
-      recorder.start();
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stopRequestedRef.current = false;
+      isFirstSegmentRef.current = true;
       setRecordingState("recording");
+      startSegment();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to access the microphone.");
     }
   }
 
   function handleStopRecording() {
+    stopRequestedRef.current = true;
+    if (segmentTimeoutRef.current) {
+      clearTimeout(segmentTimeoutRef.current);
+      segmentTimeoutRef.current = null;
+    }
+    setRecordingState("uploading");
     mediaRecorderRef.current?.stop();
+  }
+
+  async function handleSegmentUpload(audio: Blob) {
+    if (!bookingId) return;
+    try {
+      const result = await postTranscript(bookingId, audio, !isFirstSegmentRef.current);
+      setTranscript(result);
+      isFirstSegmentRef.current = false;
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to transcribe the recording.");
+    }
+
+    if (stopRequestedRef.current) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setRecordingState("idle");
+      void generateNote();
+    } else {
+      startSegment();
+    }
   }
 
   async function handleResolve(suggestionId: string, accept: boolean) {
@@ -162,20 +208,6 @@ export default function ConsultationDetailPage() {
       setError(err instanceof ApiError ? err.message : "Failed to send the prescription.");
     } finally {
       setSending(false);
-    }
-  }
-
-  async function handleUpload(audio: Blob) {
-    if (!bookingId) return;
-    setRecordingState("uploading");
-    try {
-      const result = await postTranscript(bookingId, audio);
-      setTranscript(result);
-      void generateNote();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to transcribe the recording.");
-    } finally {
-      setRecordingState("idle");
     }
   }
 
