@@ -1,6 +1,8 @@
 import io
+import uuid
+from datetime import datetime, timezone
 
-from tests.conftest import login_as_admin, login_as_doctor
+from tests.conftest import create_doctor, login_as_admin, login_as_doctor
 
 FAKE_NOTE = {
     "history": "Patient reports a 3-day cough.",
@@ -11,13 +13,16 @@ FAKE_NOTE = {
 }
 
 
-def book(client, name: str = "Jane Doe", reason: str = "checkup"):
+def book(client, db_session, name: str = "Jane Doe", reason: str = "checkup"):
+    doctor = create_doctor(db_session, email=f"doc-{uuid.uuid4().hex[:8]}@example.com")
     return client.post(
         "/api/bookings",
         json={
             "full_name": name,
             "date_of_birth": "1990-01-01",
             "contact_phone": "+1-555-0100",
+            "doctor_id": str(doctor.id),
+            "scheduled_at": datetime(2026, 8, 3, 9, 0, tzinfo=timezone.utc).isoformat(),
             "reason_for_visit": reason,
         },
     )
@@ -33,7 +38,7 @@ def create_booking_with_note(client, db_session, monkeypatch, name: str = "Jane 
     monkeypatch.setattr(SummarizationClient, "summarize", lambda self, transcript_text: FAKE_NOTE)
 
     login_as_admin(client, db_session)
-    booking_id = book(client, name).json()["booking_id"]
+    booking_id = book(client, db_session, name).json()["booking_id"]
     client.post("/api/auth/logout")
 
     login_as_doctor(client, db_session)
@@ -54,7 +59,7 @@ def test_empty_prescriptions(client, db_session):
 
 def test_bookings_without_a_generated_note_are_excluded(client, db_session):
     login_as_admin(client, db_session)
-    book(client, "No Note Yet")
+    book(client, db_session, "No Note Yet")
 
     login_as_doctor(client, db_session)
     response = client.get("/api/consultations/prescriptions")

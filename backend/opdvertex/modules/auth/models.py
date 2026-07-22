@@ -24,6 +24,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Nullable - not every account has one set (e.g. patients identify via
+    # their linked Patient.full_name instead). Used to display doctors by
+    # name rather than email when picking one for a scheduled appointment.
+    full_name: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
 

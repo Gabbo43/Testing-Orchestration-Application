@@ -1,8 +1,9 @@
 import io
+from datetime import datetime, timezone
 
 import pytest
 
-from tests.conftest import login_as_admin, login_as_doctor
+from tests.conftest import create_doctor, login, login_as_admin
 
 pytestmark = pytest.mark.slow
 
@@ -19,6 +20,7 @@ def _create_booking_with_transcript(client, db_session, monkeypatch) -> str:
         ),
     )
 
+    doctor = create_doctor(db_session)
     login_as_admin(client, db_session)
     booking_id = client.post(
         "/api/bookings",
@@ -26,12 +28,14 @@ def _create_booking_with_transcript(client, db_session, monkeypatch) -> str:
             "full_name": "Latency Test",
             "date_of_birth": "1990-01-01",
             "contact_phone": "+1-555-0100",
+            "doctor_id": str(doctor.id),
+            "scheduled_at": datetime(2026, 8, 3, 9, 0, tzinfo=timezone.utc).isoformat(),
             "reason_for_visit": "Chronic cough",
         },
     ).json()["booking_id"]
     client.post("/api/auth/logout")
 
-    login_as_doctor(client, db_session)
+    login(client, doctor.email)
     client.post(
         f"/api/consultations/{booking_id}/transcript",
         files={"file": ("recording.webm", io.BytesIO(b"not-real-audio"), "audio/webm")},

@@ -1,15 +1,19 @@
 import uuid
+from datetime import datetime, timezone
 
-from tests.conftest import login_as_admin, login_as_doctor
+from tests.conftest import create_doctor, login_as_admin, login_as_doctor
 
 
-def book(client, name: str, reason: str = "checkup"):
+def book(client, db_session, name: str, reason: str = "checkup"):
+    doctor = create_doctor(db_session, email=f"doc-{uuid.uuid4().hex[:8]}@example.com")
     return client.post(
         "/api/bookings",
         json={
             "full_name": name,
             "date_of_birth": "1990-01-01",
             "contact_phone": "+1-555-0100",
+            "doctor_id": str(doctor.id),
+            "scheduled_at": datetime(2026, 8, 3, 9, 0, tzinfo=timezone.utc).isoformat(),
             "reason_for_visit": reason,
         },
     )
@@ -34,9 +38,9 @@ def test_patients_directory_includes_new_patients_alphabetically(client, db_sess
     bob_name = f"Bob Dir {suffix}"
 
     login_as_admin(client, db_session)
-    book(client, carol_name)
-    book(client, alice_name)
-    book(client, bob_name)
+    book(client, db_session, carol_name)
+    book(client, db_session, alice_name)
+    book(client, db_session, bob_name)
 
     login_as_doctor(client, db_session)
     response = client.get("/api/patients")

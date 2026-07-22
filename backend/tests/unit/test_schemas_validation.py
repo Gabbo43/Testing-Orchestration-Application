@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from pydantic import ValidationError
 
@@ -6,6 +8,8 @@ from opdvertex.modules.patients.schemas import BookingCreate
 VALID_BASE = {
     "full_name": "Jane Doe",
     "date_of_birth": "1990-04-12",
+    "doctor_id": str(uuid.uuid4()),
+    "scheduled_at": "2026-08-03T09:00:00Z",
     "reason_for_visit": "Persistent cough",
 }
 

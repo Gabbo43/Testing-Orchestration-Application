@@ -8,11 +8,11 @@ from sqlalchemy.sql import func
 
 from opdvertex.core.database import Base
 
-WAITING = "waiting"
+SCHEDULED = "scheduled"
 IN_CONSULTATION = "in_consultation"
 COMPLETED = "completed"
 CANCELLED = "cancelled"
-BOOKING_STATUSES = (WAITING, IN_CONSULTATION, COMPLETED, CANCELLED)
+BOOKING_STATUSES = (SCHEDULED, IN_CONSULTATION, COMPLETED, CANCELLED)
 
 
 class Patient(Base):
@@ -54,10 +54,20 @@ class Booking(Base):
     patient_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("patients.id"), nullable=False
     )
+    # Nullable - pre-scheduling-era rows (if any) have no doctor assigned;
+    # every new booking requires one at the service layer.
+    doctor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id")
+    )
+    # The chosen appointment date/time - distinct from booked_at (when the
+    # booking record itself was created). Nullable for the same
+    # pre-scheduling-era reason as doctor_id.
+    scheduled_at: Mapped[datetime | None] = mapped_column(nullable=True)
     reason_for_visit: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default=WAITING)
-    # clock_timestamp() (not now()) so FIFO ordering is correct even when multiple
-    # bookings are created within the same DB transaction (now() is frozen per-transaction).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default=SCHEDULED)
+    # clock_timestamp() (not now()) so creation-order is correct even when
+    # multiple bookings are created within the same DB transaction (now() is
+    # frozen per-transaction).
     booked_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp(), nullable=False)
     # onupdate uses clock_timestamp() for the same reason as booked_at: it's used
     # to order the in-consultation call list, so it must not be frozen per-transaction.

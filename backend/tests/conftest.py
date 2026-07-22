@@ -94,12 +94,27 @@ def login_as_admin(client, db_session, email="admin@example.com", password="secr
     client.post("/api/auth/login", json={"email": email, "password": password})
 
 
-def login_as_doctor(client, db_session, email="doc@example.com", password="secret123"):
-    auth_repository.create_user(
+def create_doctor(db_session, email="doc@example.com", password="secret123", full_name="Dr. Test Doctor"):
+    """Creates a doctor user without touching the client's session - for tests
+    where a doctor must exist as a bookable entity but the currently logged-in
+    role (e.g. admin) shouldn't change. Returns the User so its id can be used
+    as a booking's doctor_id."""
+    doctor = auth_repository.create_user(
         db_session, email=email, password_hash=security.hash_password(password), role="doctor"
     )
+    doctor.full_name = full_name
     db_session.commit()
+    return doctor
+
+
+def login_as_doctor(
+    client, db_session, email="doc@example.com", password="secret123", full_name="Dr. Test Doctor"
+):
+    """Returns the created User (unlike login_as_admin/login_as_patient) since
+    tests need the doctor's id to populate a booking's doctor_id."""
+    doctor = create_doctor(db_session, email=email, password=password, full_name=full_name)
     client.post("/api/auth/login", json={"email": email, "password": password})
+    return doctor
 
 
 def login_as_patient(client, db_session, email="patient@example.com", password="secret123"):
@@ -107,4 +122,10 @@ def login_as_patient(client, db_session, email="patient@example.com", password="
         db_session, email=email, password_hash=security.hash_password(password), role="patient"
     )
     db_session.commit()
+    client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def login(client, email, password="secret123"):
+    """Re-authenticates as a user created earlier in the test (via create_doctor,
+    login_as_*, or /api/auth/register) without creating it again."""
     client.post("/api/auth/login", json={"email": email, "password": password})
