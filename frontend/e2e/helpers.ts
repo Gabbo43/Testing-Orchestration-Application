@@ -41,7 +41,12 @@ export async function createDoctorAccount(
 export function tomorrowIso(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  // Local calendar-date components, not toISOString() - see the same fix in
+  // HomeTab.tsx/BookPatientTab.tsx/BookingTab.tsx for why.
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 // Fills the Doctor/Date/Time trio shared by the admin and patient booking
