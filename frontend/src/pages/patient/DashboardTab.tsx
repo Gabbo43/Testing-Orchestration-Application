@@ -42,7 +42,7 @@ export default function DashboardTab() {
           </thead>
           <tbody>
             {bookings.entries.map((entry) => (
-              <tr key={entry.booking_id}>
+              <tr key={entry.booking_id} data-booking-id={entry.booking_id}>
                 <td>{entry.doctor_full_name}</td>
                 <td>{new Date(entry.scheduled_at).toLocaleString()}</td>
                 <td>{entry.reason_for_visit}</td>

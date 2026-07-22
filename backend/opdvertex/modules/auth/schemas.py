@@ -26,6 +26,9 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     role: Role
+    # Only meaningful for doctors - shown when picking a doctor for a
+    # scheduled appointment. Falls back to email when unset.
+    full_name: str | None = Field(default=None, max_length=200)
 
 
 class PatientRegisterRequest(BaseModel):
@@ -40,3 +43,4 @@ class UserOut(BaseModel):
     id: uuid.UUID
     email: str
     role: str
+    full_name: str | None

@@ -70,12 +70,14 @@ export interface UserCreate {
   email: string;
   password: string;
   role: "admin" | "doctor";
+  full_name?: string | null;
 }
 
 export interface UserOut {
   id: string;
   email: string;
   role: string;
+  full_name: string | null;
 }
 
 export interface PatientRegisterRequest {
