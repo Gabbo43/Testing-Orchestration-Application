@@ -37,6 +37,11 @@ main {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  /* Wide content (tables with many/timestamped columns, the tab bar) must
+     scroll within the card on narrow viewports rather than pushing the
+     whole page into horizontal scroll and breaking out of the rounded
+     corners (KAN-35). */
+  overflow-x: auto;
 }
 
 h1,
