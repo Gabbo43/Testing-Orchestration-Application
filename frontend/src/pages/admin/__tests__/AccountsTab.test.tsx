@@ -2,10 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import CreateAccountPage from "../CreateAccountPage";
-import * as api from "../../api/client";
+import AccountsTab from "../AccountsTab";
+import * as api from "../../../api/client";
 
-describe("CreateAccountPage", () => {
+describe("AccountsTab", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -19,7 +19,7 @@ describe("CreateAccountPage", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <CreateAccountPage />
+        <AccountsTab />
       </MemoryRouter>
     );
 
@@ -43,7 +43,7 @@ describe("CreateAccountPage", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <CreateAccountPage />
+        <AccountsTab />
       </MemoryRouter>
     );
 

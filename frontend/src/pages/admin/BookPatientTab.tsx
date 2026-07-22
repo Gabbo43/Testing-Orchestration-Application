@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ApiError, createBooking, type BookingOut } from "../api/client";
+import { ApiError, createBooking, type BookingOut } from "../../api/client";
 
-export default function BookingPage() {
+export default function BookPatientTab() {
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -47,8 +47,8 @@ export default function BookingPage() {
   }
 
   return (
-    <main>
-      <h1>Book a Patient</h1>
+    <>
+      <h2>Book a Patient</h2>
       <form onSubmit={handleSubmit}>
         <div>
           <label htmlFor="full_name">Full name</label>
@@ -108,6 +108,6 @@ export default function BookingPage() {
           <Link to="/queue">View queue</Link>
         </p>
       )}
-    </main>
+    </>
   );
 }

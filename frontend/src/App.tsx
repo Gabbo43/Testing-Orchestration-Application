@@ -1,8 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import BookingPage from "./pages/BookingPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
 import DoctorDashboardPage from "./pages/DoctorDashboardPage";
 import LoginPage from "./pages/LoginPage";
-import CreateAccountPage from "./pages/CreateAccountPage";
 import PatientRegisterPage from "./pages/PatientRegisterPage";
 import PatientDashboardPage from "./pages/PatientDashboardPage";
 import ConsultationDetailPage from "./pages/ConsultationDetailPage";
@@ -18,7 +17,7 @@ function App() {
           path="/"
           element={
             <RequireRole role="admin">
-              <BookingPage />
+              <AdminDashboardPage />
             </RequireRole>
           }
         />
@@ -32,14 +31,6 @@ function App() {
         />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<PatientRegisterPage />} />
-        <Route
-          path="/admin/accounts"
-          element={
-            <RequireRole role="admin">
-              <CreateAccountPage />
-            </RequireRole>
-          }
-        />
         <Route
           path="/patient"
           element={
