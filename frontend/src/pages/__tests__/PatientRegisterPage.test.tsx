@@ -19,6 +19,8 @@ describe("PatientRegisterPage", () => {
   });
 
   async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, email: string, password: string) {
+    await user.type(screen.getByLabelText("Full name"), "Jane Doe");
+    await user.type(screen.getByLabelText("Date of birth"), "1990-04-12");
     await user.type(screen.getByLabelText("Email"), email);
     await user.type(screen.getByLabelText("Password"), password);
     await user.click(screen.getByRole("button", { name: /register/i }));

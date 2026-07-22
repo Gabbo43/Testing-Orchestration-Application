@@ -1,56 +1,43 @@
-import { useCallback, useEffect, useState } from "react";
-import { ApiError, getMyBookings, type MyBookingsOut } from "../api/client";
+import { useState } from "react";
+import BookingTab from "./patient/BookingTab";
+import DashboardTab from "./patient/DashboardTab";
+import RegistrationTab from "./patient/RegistrationTab";
+
+type TabId = "dashboard" | "registration" | "booking";
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: "dashboard", label: "Dashboard" },
+  { id: "registration", label: "Registration" },
+  { id: "booking", label: "Booking" },
+];
 
 export default function PatientDashboardPage() {
-  const [bookings, setBookings] = useState<MyBookingsOut | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setBookings(await getMyBookings());
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to load your bookings.");
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const [activeTab, setActiveTab] = useState<TabId>("dashboard");
 
   return (
     <main>
-      <h1>My Bookings</h1>
-      <button type="button" onClick={load}>
-        Refresh
-      </button>
+      <h1>Patient Dashboard</h1>
 
-      {error && <p role="alert">{error}</p>}
+      <div className="tablist" role="tablist" aria-label="Patient navigation">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={activeTab === tab.id ? "tab tab-active" : "tab"}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      {bookings && bookings.entries.length === 0 && <p>No bookings yet.</p>}
-
-      {bookings && bookings.entries.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Reason</th>
-              <th>Status</th>
-              <th>Booked at</th>
-              <th>Queue position</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bookings.entries.map((entry) => (
-              <tr key={entry.booking_id}>
-                <td>{entry.reason_for_visit}</td>
-                <td>{entry.status}</td>
-                <td>{new Date(entry.booked_at).toLocaleString()}</td>
-                <td>{entry.queue_position ?? "–"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <div role="tabpanel">
+        {activeTab === "dashboard" && <DashboardTab />}
+        {activeTab === "registration" && <RegistrationTab />}
+        {activeTab === "booking" && <BookingTab />}
+      </div>
     </main>
   );
 }

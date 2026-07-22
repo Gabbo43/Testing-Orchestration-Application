@@ -15,6 +15,7 @@ from opdvertex.modules.patients.schemas import (
     MyBookingOut,
     MyBookingsOut,
     PatientOut,
+    PatientProfileOut,
     PatientsOut,
     QueueOut,
 )
@@ -25,6 +26,10 @@ class NoPatientWaitingError(Exception):
 
 
 class BookingNotFoundError(Exception):
+    pass
+
+
+class ProfileNotFoundError(Exception):
     pass
 
 
@@ -173,3 +178,34 @@ def get_all_patients(db: Session) -> PatientsOut:
         for patient in patients
     ]
     return PatientsOut(count=len(entries), entries=entries)
+
+
+def get_my_profile(db: Session, user_id: uuid.UUID) -> PatientProfileOut:
+    patient = repository.get_patient_by_user_id(db, user_id)
+    if patient is None:
+        raise ProfileNotFoundError(f"No profile linked to user {user_id}.")
+    return PatientProfileOut(
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        date_of_birth=patient.date_of_birth,
+        contact_phone=patient.contact_phone,
+        contact_email=patient.contact_email,
+    )
+
+
+def book_self(db: Session, user_id: uuid.UUID, reason_for_visit: str) -> BookingOut:
+    patient = repository.get_patient_by_user_id(db, user_id)
+    if patient is None:
+        raise ProfileNotFoundError(f"No profile linked to user {user_id}.")
+    booking = repository.create_booking(db, patient_id=patient.id, reason_for_visit=reason_for_visit)
+    position = repository.get_queue_position(db, booking.id)
+    db.commit()
+    return BookingOut(
+        booking_id=booking.id,
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        reason_for_visit=booking.reason_for_visit,
+        status=booking.status,
+        booked_at=booking.booked_at,
+        queue_position=position,
+    )

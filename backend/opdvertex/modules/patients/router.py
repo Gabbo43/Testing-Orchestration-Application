@@ -15,8 +15,10 @@ from opdvertex.modules.patients.schemas import (
     ConsultationOut,
     ConsultationsOut,
     MyBookingsOut,
+    PatientProfileOut,
     PatientsOut,
     QueueOut,
+    SelfBookingCreate,
 )
 
 router = APIRouter(prefix="/api", tags=["patients"])
@@ -64,6 +66,29 @@ def read_my_bookings(
     patient: User = Depends(require_role(PATIENT)),
 ) -> MyBookingsOut:
     return service.get_my_bookings(db, patient.email)
+
+
+@router.post("/patients/me/bookings", response_model=BookingOut, status_code=201)
+def create_my_booking(
+    payload: SelfBookingCreate,
+    db: Session = Depends(get_db),
+    patient: User = Depends(require_role(PATIENT)),
+) -> BookingOut:
+    try:
+        return service.book_self(db, patient.id, payload.reason_for_visit)
+    except service.ProfileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/patients/me", response_model=PatientProfileOut)
+def read_my_profile(
+    db: Session = Depends(get_db),
+    patient: User = Depends(require_role(PATIENT)),
+) -> PatientProfileOut:
+    try:
+        return service.get_my_profile(db, patient.id)
+    except service.ProfileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/bookings/{booking_id}", response_model=BookingDetailOut)

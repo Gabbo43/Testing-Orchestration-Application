@@ -11,6 +11,7 @@ from opdvertex.modules.auth.schemas import (
     UserCreate,
     UserOut,
 )
+from opdvertex.modules.patients import repository as patients_repository
 
 SESSION_TTL = timedelta(hours=12)
 
@@ -49,12 +50,25 @@ def register_patient(db: Session, data: PatientRegisterRequest) -> tuple[LoginOu
     """Creates a patient account and immediately logs it in, mirroring login()'s
     return shape so the router can set the cookie the same way. Role is hardcoded
     to PATIENT server-side - the request schema has no role field at all, so a
-    caller cannot self-elevate to admin/doctor via this endpoint."""
+    caller cannot self-elevate to admin/doctor via this endpoint.
+
+    Also creates a linked Patient profile (KAN-31) using the login email as
+    contact_email - unlike admin-created Patient rows (via booking), this one
+    has user_id set, which is what powers the patient's own Registration/
+    Booking tabs (get_my_profile / book_self)."""
     if repository.get_user_by_email(db, data.email) is not None:
         raise EmailAlreadyExistsError(f"An account with email {data.email} already exists.")
 
     user = repository.create_user(
         db, email=data.email, password_hash=security.hash_password(data.password), role=PATIENT
+    )
+    patients_repository.create_patient(
+        db,
+        full_name=data.full_name,
+        date_of_birth=data.date_of_birth,
+        contact_phone=data.contact_phone,
+        contact_email=data.email,
+        user_id=user.id,
     )
     token = security.generate_session_token()
     expires_at = datetime.now(timezone.utc) + SESSION_TTL
