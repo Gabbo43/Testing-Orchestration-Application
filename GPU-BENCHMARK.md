@@ -114,3 +114,34 @@ docker compose up -d --build
 See `LATENCY.md` (KAN-14) for the original CPU-only measurement and
 instrumentation this benchmark reuses, and `GPU-VERIFICATION.md` (KAN-21)
 for how `docker-compose.gpu.yml` enables GPU mode.
+
+## Re-verification (KAN-33)
+
+KAN-33 is an NFR task requesting the same two things this document
+already covers (CUDA passthrough works; GPU shows a measurable latency
+improvement over CPU) - effectively a duplicate of KAN-21/KAN-22. Per
+explicit direction, this was treated as a re-verification pass: the
+exact procedure above was re-run for a fresh data point (hardware
+thermal state and background load can vary run to run), rather than
+re-implementing anything.
+
+| | Cold (model load) | Steady-state runs | Mean |
+|---|---|---|---|
+| CPU | 19,223ms | 5934 / 7508 / 6436 ms | ~6,626ms |
+| GPU | 15,724ms | 8547 / 6920 / 6703 ms | ~7,390ms |
+
+**Same direction as the original finding**: GPU steady-state
+(~7,390ms) was still slower than CPU steady-state (~6,626ms) on this
+machine - about 11.5% slower this run, versus ~9% slower originally.
+Both sides ran noticeably faster in absolute terms than the original
+KAN-22 measurement (likely less background system load this session),
+but which device is faster did not change. One CPU run needed a retry
+(a transient failure, not a slow/hung result - the retry passed cleanly
+at 7508ms and is the value used above), consistent with this being a
+real, unmocked pipeline rather than a deterministic benchmark harness.
+
+**AC1 remains met** (CUDA passthrough independently reconfirmed active
+via `docker compose logs ollama`). **AC2 remains not met as measured** -
+two independent runs, on two different days, both show GPU slower than
+CPU on this hardware/model combination. This strengthens rather than
+weakens the original KAN-22 conclusion.
