@@ -1,6 +1,7 @@
 import uuid
 from datetime import date, datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from opdvertex.modules.auth.models import User
@@ -58,13 +59,25 @@ def book_patient(db: Session, data: BookingCreate) -> BookingOut:
         contact_phone=data.contact_phone,
         contact_email=data.contact_email,
     )
-    booking = repository.create_booking(
-        db,
-        patient_id=patient.id,
-        doctor_id=data.doctor_id,
-        scheduled_at=data.scheduled_at,
-        reason_for_visit=data.reason_for_visit,
-    )
+    # ensure_slot_available above is a pre-check, not the guarantee - two
+    # concurrent requests can both pass it before either commits. The
+    # database's partial unique index (migration 0007) is what actually
+    # prevents the double-booking; a violation surfaces here as an
+    # IntegrityError, which means someone else won the race for this slot.
+    try:
+        booking = repository.create_booking(
+            db,
+            patient_id=patient.id,
+            doctor_id=data.doctor_id,
+            scheduled_at=data.scheduled_at,
+            reason_for_visit=data.reason_for_visit,
+        )
+    except IntegrityError as exc:
+        db.rollback()
+        raise scheduling_service.SlotUnavailableError(
+            f"Doctor {data.doctor_id} already has an appointment at "
+            f"{data.scheduled_at.isoformat()}."
+        ) from exc
     db.commit()
     return BookingOut(
         booking_id=booking.id,
@@ -93,13 +106,19 @@ def book_self(
     doctor = scheduling_service.get_doctor(db, doctor_id)
     scheduling_service.ensure_slot_available(db, doctor_id, scheduled_at)
 
-    booking = repository.create_booking(
-        db,
-        patient_id=patient.id,
-        doctor_id=doctor_id,
-        scheduled_at=scheduled_at,
-        reason_for_visit=reason_for_visit,
-    )
+    try:
+        booking = repository.create_booking(
+            db,
+            patient_id=patient.id,
+            doctor_id=doctor_id,
+            scheduled_at=scheduled_at,
+            reason_for_visit=reason_for_visit,
+        )
+    except IntegrityError as exc:
+        db.rollback()
+        raise scheduling_service.SlotUnavailableError(
+            f"Doctor {doctor_id} already has an appointment at {scheduled_at.isoformat()}."
+        ) from exc
     db.commit()
     return BookingOut(
         booking_id=booking.id,
