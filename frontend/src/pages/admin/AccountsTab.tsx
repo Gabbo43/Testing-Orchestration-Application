@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { ApiError, createUser, type UserOut } from "../api/client";
+import { ApiError, createUser, type UserOut } from "../../api/client";
 
-export default function CreateAccountPage() {
+export default function AccountsTab() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"admin" | "doctor">("doctor");
@@ -28,8 +28,8 @@ export default function CreateAccountPage() {
   }
 
   return (
-    <main>
-      <h1>Create Account</h1>
+    <>
+      <h2>Create Account</h2>
       <form onSubmit={handleSubmit}>
         <div>
           <label htmlFor="email">Email</label>
@@ -71,6 +71,6 @@ export default function CreateAccountPage() {
           Created account for <strong>{result.email}</strong> ({result.role}).
         </p>
       )}
-    </main>
+    </>
   );
 }
