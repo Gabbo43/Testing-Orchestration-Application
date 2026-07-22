@@ -85,3 +85,15 @@ class PatientOut(BaseModel):
 class PatientsOut(BaseModel):
     count: int
     entries: list[PatientOut]
+
+
+class PatientProfileOut(BaseModel):
+    patient_id: uuid.UUID
+    full_name: str
+    date_of_birth: date
+    contact_phone: str | None
+    contact_email: str | None
+
+
+class SelfBookingCreate(BaseModel):
+    reason_for_visit: str = Field(min_length=1)

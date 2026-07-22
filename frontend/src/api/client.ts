@@ -67,6 +67,21 @@ export interface UserOut {
 export interface PatientRegisterRequest {
   email: string;
   password: string;
+  full_name: string;
+  date_of_birth: string;
+  contact_phone?: string | null;
+}
+
+export interface PatientProfileOut {
+  patient_id: string;
+  full_name: string;
+  date_of_birth: string;
+  contact_phone: string | null;
+  contact_email: string | null;
+}
+
+export interface SelfBookingCreate {
+  reason_for_visit: string;
 }
 
 export interface MyBookingOut {
@@ -273,6 +288,30 @@ export async function getMyBookings(): Promise<MyBookingsOut> {
   const response = await fetch(`${API_BASE_URL}/api/patients/me/bookings`, {
     credentials: "include",
   });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function createMyBooking(payload: SelfBookingCreate): Promise<BookingOut> {
+  const response = await fetch(`${API_BASE_URL}/api/patients/me/bookings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getMyProfile(): Promise<PatientProfileOut | null> {
+  const response = await fetch(`${API_BASE_URL}/api/patients/me`, { credentials: "include" });
+  if (response.status === 404) {
+    return null;
+  }
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }

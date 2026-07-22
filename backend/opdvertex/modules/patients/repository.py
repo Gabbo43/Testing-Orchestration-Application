@@ -14,16 +14,22 @@ def create_patient(
     date_of_birth: date,
     contact_phone: str | None,
     contact_email: str | None,
+    user_id: uuid.UUID | None = None,
 ) -> Patient:
     patient = Patient(
         full_name=full_name,
         date_of_birth=date_of_birth,
         contact_phone=contact_phone,
         contact_email=contact_email,
+        user_id=user_id,
     )
     db.add(patient)
     db.flush()
     return patient
+
+
+def get_patient_by_user_id(db: Session, user_id: uuid.UUID) -> Patient | None:
+    return db.execute(select(Patient).where(Patient.user_id == user_id)).scalar_one_or_none()
 
 
 def create_booking(db: Session, *, patient_id: uuid.UUID, reason_for_visit: str) -> Booking:

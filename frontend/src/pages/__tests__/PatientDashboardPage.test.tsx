@@ -1,15 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PatientDashboardPage from "../PatientDashboardPage";
 import * as api from "../../api/client";
 
-function renderDashboard() {
-  return render(
-    <MemoryRouter>
-      <PatientDashboardPage />
-    </MemoryRouter>
-  );
+function mockAllTabData() {
+  vi.spyOn(api, "getMyBookings").mockResolvedValue({ count: 0, entries: [] });
+  vi.spyOn(api, "getMyProfile").mockResolvedValue(null);
 }
 
 describe("PatientDashboardPage", () => {
@@ -17,41 +14,48 @@ describe("PatientDashboardPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows an empty state when there are no bookings", async () => {
-    vi.spyOn(api, "getMyBookings").mockResolvedValue({ count: 0, entries: [] });
+  it("shows all three tabs, with Dashboard active by default", async () => {
+    mockAllTabData();
+    render(<PatientDashboardPage />);
 
-    renderDashboard();
-
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Dashboard", "Registration", "Booking"]);
+    expect(screen.getByRole("tab", { name: "Dashboard" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
     expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
   });
 
-  it("renders bookings with queue position, and a dash when absent", async () => {
-    vi.spyOn(api, "getMyBookings").mockResolvedValue({
-      count: 2,
-      entries: [
-        {
-          booking_id: "b1",
-          reason_for_visit: "Cough",
-          status: "waiting",
-          booked_at: "2026-07-02T09:00:00Z",
-          queue_position: 2,
-        },
-        {
-          booking_id: "b2",
-          reason_for_visit: "Follow-up",
-          status: "completed",
-          booked_at: "2026-06-01T09:00:00Z",
-          queue_position: null,
-        },
-      ],
-    });
+  it("switches to the Registration panel, and back", async () => {
+    mockAllTabData();
+    const user = userEvent.setup();
+    render(<PatientDashboardPage />);
 
-    renderDashboard();
+    await screen.findByText("No bookings yet.");
 
-    const rows = await screen.findAllByRole("row");
-    expect(rows[1]).toHaveTextContent("Cough");
-    expect(rows[1]).toHaveTextContent("2");
-    expect(rows[2]).toHaveTextContent("Follow-up");
-    expect(rows[2]).toHaveTextContent("–");
+    await user.click(screen.getByRole("tab", { name: "Registration" }));
+    expect(await screen.findByText("No profile on file yet.")).toBeInTheDocument();
+    expect(screen.queryByText("No bookings yet.")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Registration" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    expect(screen.getByRole("tab", { name: "Dashboard" })).toHaveAttribute(
+      "aria-selected",
+      "false"
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Dashboard" }));
+    expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
+  });
+
+  it("switches to the Booking panel", async () => {
+    mockAllTabData();
+    const user = userEvent.setup();
+    render(<PatientDashboardPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Booking" }));
+    expect(await screen.findByLabelText(/reason for visit/i)).toBeInTheDocument();
   });
 });

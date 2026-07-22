@@ -35,8 +35,16 @@ export async function logout(page: Page) {
   await page.request.post("http://localhost:8000/api/auth/logout");
 }
 
-export async function registerPatient(page: Page, email: string, password: string) {
+export async function registerPatient(
+  page: Page,
+  email: string,
+  password: string,
+  fullName = "E2E Patient",
+  dateOfBirth = "1990-01-01"
+) {
   await page.goto("/register");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Date of birth").fill(dateOfBirth);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: /^register$/i }).click();

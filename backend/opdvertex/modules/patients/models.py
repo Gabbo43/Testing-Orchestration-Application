@@ -29,6 +29,12 @@ class Patient(Base):
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
     contact_phone: Mapped[str | None] = mapped_column(String(30))
     contact_email: Mapped[str | None] = mapped_column(String(255))
+    # Set only when this Patient row was created via patient self-registration
+    # (KAN-31) - admin-created rows (via booking) leave this null, since the
+    # admin isn't the patient. Nullable/unique: at most one profile per user.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), unique=True
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
 
     bookings: Mapped[list["Booking"]] = relationship(back_populates="patient")

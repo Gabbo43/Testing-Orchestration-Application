@@ -44,12 +44,14 @@ test("logging in with the seeded demo doctor redirects to the doctor dashboard",
   await expect(page.getByRole("heading", { name: /doctor dashboard/i })).toBeVisible();
 });
 
-test("logging in with the seeded demo patient redirects to their bookings", async ({ page }) => {
+test("logging in with the seeded demo patient redirects to the patient dashboard", async ({
+  page,
+}) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(SEED_PATIENT_EMAIL);
   await page.getByLabel("Password").fill(SEED_PATIENT_PASSWORD);
   await page.getByRole("button", { name: /log in/i }).click();
 
   await expect(page).toHaveURL(/\/patient$/);
-  await expect(page.getByRole("heading", { name: /my bookings/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /patient dashboard/i })).toBeVisible();
 });
