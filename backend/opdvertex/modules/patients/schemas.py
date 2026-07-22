@@ -9,6 +9,8 @@ class BookingCreate(BaseModel):
     date_of_birth: date
     contact_phone: str | None = Field(default=None, max_length=30)
     contact_email: EmailStr | None = None
+    doctor_id: uuid.UUID
+    scheduled_at: datetime
     reason_for_visit: str = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -22,15 +24,12 @@ class BookingOut(BaseModel):
     booking_id: uuid.UUID
     patient_id: uuid.UUID
     full_name: str
+    doctor_id: uuid.UUID
+    doctor_full_name: str
+    scheduled_at: datetime
     reason_for_visit: str
     status: str
     booked_at: datetime
-    queue_position: int
-
-
-class QueueOut(BaseModel):
-    count: int
-    entries: list[BookingOut]
 
 
 class ConsultationOut(BaseModel):
@@ -39,6 +38,7 @@ class ConsultationOut(BaseModel):
     full_name: str
     reason_for_visit: str
     status: str
+    scheduled_at: datetime
     called_at: datetime
 
 
@@ -49,10 +49,11 @@ class ConsultationsOut(BaseModel):
 
 class MyBookingOut(BaseModel):
     booking_id: uuid.UUID
+    doctor_full_name: str
+    scheduled_at: datetime
     reason_for_visit: str
     status: str
     booked_at: datetime
-    queue_position: int | None = None
 
 
 class MyBookingsOut(BaseModel):
@@ -64,6 +65,9 @@ class BookingDetailOut(BaseModel):
     booking_id: uuid.UUID
     patient_id: uuid.UUID
     full_name: str
+    doctor_id: uuid.UUID
+    doctor_full_name: str
+    scheduled_at: datetime
     reason_for_visit: str
     status: str
     booked_at: datetime
@@ -96,4 +100,6 @@ class PatientProfileOut(BaseModel):
 
 
 class SelfBookingCreate(BaseModel):
+    doctor_id: uuid.UUID
+    scheduled_at: datetime
     reason_for_visit: str = Field(min_length=1)

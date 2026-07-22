@@ -1,6 +1,7 @@
 import uuid
+from datetime import date as date_type
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
@@ -17,9 +18,9 @@ from opdvertex.modules.patients.schemas import (
     MyBookingsOut,
     PatientProfileOut,
     PatientsOut,
-    QueueOut,
     SelfBookingCreate,
 )
+from opdvertex.modules.scheduling.service import DoctorNotFoundError, SlotUnavailableError
 
 router = APIRouter(prefix="/api", tags=["patients"])
 
@@ -30,34 +31,45 @@ def create_booking(
     db: Session = Depends(get_db),
     _admin: User = Depends(require_role(ADMIN)),
 ) -> BookingOut:
-    return service.book_patient(db, payload)
+    try:
+        return service.book_patient(db, payload)
+    except DoctorNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SlotUnavailableError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@router.get("/queue", response_model=QueueOut)
-def read_queue(
+@router.get("/appointments", response_model=AppointmentsOut)
+def read_appointments(
+    date: date_type = Query(...),
     db: Session = Depends(get_db),
-    _doctor: User = Depends(require_role(DOCTOR)),
-) -> QueueOut:
-    return service.get_queue(db)
+    doctor: User = Depends(require_role(DOCTOR)),
+) -> AppointmentsOut:
+    return service.get_appointments_for_day(db, doctor.id, date)
 
 
-@router.post("/queue/call-next", response_model=ConsultationOut)
-def call_next(
+@router.post("/appointments/{booking_id}/start", response_model=ConsultationOut)
+def start_appointment(
+    booking_id: uuid.UUID,
     db: Session = Depends(get_db),
-    _doctor: User = Depends(require_role(DOCTOR)),
+    doctor: User = Depends(require_role(DOCTOR)),
 ) -> ConsultationOut:
     try:
-        return service.call_next_patient(db)
-    except service.NoPatientWaitingError as exc:
+        return service.start_consultation(db, doctor.id, booking_id)
+    except service.BookingNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except service.AppointmentOwnershipError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except service.AppointmentNotScheduledError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/consultations", response_model=ConsultationsOut)
 def read_consultations(
     db: Session = Depends(get_db),
-    _doctor: User = Depends(require_role(DOCTOR)),
+    doctor: User = Depends(require_role(DOCTOR)),
 ) -> ConsultationsOut:
-    return service.get_consultations(db)
+    return service.get_consultations(db, doctor.id)
 
 
 @router.get("/patients/me/bookings", response_model=MyBookingsOut)
@@ -75,9 +87,15 @@ def create_my_booking(
     patient: User = Depends(require_role(PATIENT)),
 ) -> BookingOut:
     try:
-        return service.book_self(db, patient.id, payload.reason_for_visit)
+        return service.book_self(
+            db, patient.id, payload.doctor_id, payload.scheduled_at, payload.reason_for_visit
+        )
     except service.ProfileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except DoctorNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SlotUnavailableError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/patients/me", response_model=PatientProfileOut)

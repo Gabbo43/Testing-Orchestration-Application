@@ -1,16 +1,20 @@
 import io
 import uuid
+from datetime import datetime, timezone
 
-from tests.conftest import login_as_admin, login_as_doctor
+from tests.conftest import create_doctor, login_as_admin, login_as_doctor
 
 
-def book(client, name: str = "Jane Doe", reason: str = "checkup"):
+def book(client, db_session, name: str = "Jane Doe", reason: str = "checkup"):
+    doctor = create_doctor(db_session, email=f"doc-{uuid.uuid4().hex[:8]}@example.com")
     return client.post(
         "/api/bookings",
         json={
             "full_name": name,
             "date_of_birth": "1990-01-01",
             "contact_phone": "+1-555-0100",
+            "doctor_id": str(doctor.id),
+            "scheduled_at": datetime(2026, 8, 3, 9, 0, tzinfo=timezone.utc).isoformat(),
             "reason_for_visit": reason,
         },
     )
@@ -18,7 +22,7 @@ def book(client, name: str = "Jane Doe", reason: str = "checkup"):
 
 def create_booking_id(client, db_session) -> str:
     login_as_admin(client, db_session)
-    booking_id = book(client).json()["booking_id"]
+    booking_id = book(client, db_session).json()["booking_id"]
     client.post("/api/auth/logout")
     return booking_id
 

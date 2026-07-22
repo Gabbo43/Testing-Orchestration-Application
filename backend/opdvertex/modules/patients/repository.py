@@ -1,10 +1,10 @@
 import uuid
-from datetime import date
+from datetime import date, datetime, time, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from opdvertex.modules.patients.models import IN_CONSULTATION, WAITING, Booking, Patient
+from opdvertex.modules.patients.models import IN_CONSULTATION, SCHEDULED, Booking, Patient
 
 
 def create_patient(
@@ -32,64 +32,53 @@ def get_patient_by_user_id(db: Session, user_id: uuid.UUID) -> Patient | None:
     return db.execute(select(Patient).where(Patient.user_id == user_id)).scalar_one_or_none()
 
 
-def create_booking(db: Session, *, patient_id: uuid.UUID, reason_for_visit: str) -> Booking:
-    booking = Booking(patient_id=patient_id, reason_for_visit=reason_for_visit, status=WAITING)
+def create_booking(
+    db: Session,
+    *,
+    patient_id: uuid.UUID,
+    doctor_id: uuid.UUID,
+    scheduled_at: datetime,
+    reason_for_visit: str,
+) -> Booking:
+    booking = Booking(
+        patient_id=patient_id,
+        doctor_id=doctor_id,
+        scheduled_at=scheduled_at,
+        reason_for_visit=reason_for_visit,
+        status=SCHEDULED,
+    )
     db.add(booking)
     db.flush()
     return booking
 
 
-def get_waiting_queue(db: Session) -> list[tuple[Booking, Patient, int]]:
-    """Returns (booking, patient, queue_position) for all waiting bookings, FIFO order."""
-    position = (
-        func.row_number()
-        .over(order_by=(Booking.booked_at, Booking.id))
-        .label("queue_position")
-    )
-    stmt = (
-        select(Booking, Patient, position)
-        .join(Patient, Patient.id == Booking.patient_id)
-        .where(Booking.status == WAITING)
-        .order_by(Booking.booked_at, Booking.id)
-    )
-    return list(db.execute(stmt).all())
-
-
-def get_queue_position(db: Session, booking_id: uuid.UUID) -> int | None:
-    for booking, _patient, position in get_waiting_queue(db):
-        if booking.id == booking_id:
-            return position
-    return None
-
-
-def get_next_waiting_booking(db: Session) -> tuple[Booking, Patient] | None:
-    """The booking at the front of the FIFO waiting queue, or None if empty."""
+def get_scheduled_appointments(
+    db: Session, doctor_id: uuid.UUID, day: date, statuses: tuple[str, ...] | None = None
+) -> list[tuple[Booking, Patient]]:
+    """(booking, patient) for a doctor's appointments on a given day, in
+    chronological order - powers both the calendar (all statuses) and the
+    in-consultation list (filtered)."""
+    start = datetime.combine(day, time.min, tzinfo=timezone.utc)
+    end = datetime.combine(day, time.max, tzinfo=timezone.utc)
     stmt = (
         select(Booking, Patient)
         .join(Patient, Patient.id == Booking.patient_id)
-        .where(Booking.status == WAITING)
-        .order_by(Booking.booked_at, Booking.id)
-        .limit(1)
+        .where(
+            Booking.doctor_id == doctor_id,
+            Booking.scheduled_at >= start,
+            Booking.scheduled_at <= end,
+        )
     )
-    row = db.execute(stmt).first()
-    return (row[0], row[1]) if row else None
+    if statuses:
+        stmt = stmt.where(Booking.status.in_(statuses))
+    stmt = stmt.order_by(Booking.scheduled_at)
+    return list(db.execute(stmt).all())
 
 
 def start_consultation(db: Session, booking: Booking) -> Booking:
     booking.status = IN_CONSULTATION
     db.flush()
     return booking
-
-
-def get_in_consultation(db: Session) -> list[tuple[Booking, Patient]]:
-    """(booking, patient) for all bookings currently in consultation, in call order."""
-    stmt = (
-        select(Booking, Patient)
-        .join(Patient, Patient.id == Booking.patient_id)
-        .where(Booking.status == IN_CONSULTATION)
-        .order_by(Booking.updated_at, Booking.id)
-    )
-    return list(db.execute(stmt).all())
 
 
 def get_booking_by_id(db: Session, booking_id: uuid.UUID) -> tuple[Booking, Patient] | None:

@@ -7,6 +7,7 @@ from opdvertex.core.config import settings
 from opdvertex.modules.auth.router import router as auth_router
 from opdvertex.modules.notes.router import router as notes_router
 from opdvertex.modules.patients.router import router as patients_router
+from opdvertex.modules.scheduling.router import router as scheduling_router
 from opdvertex.modules.transcripts.router import router as transcripts_router
 
 # No prior logging setup existed in this codebase; INFO level so
@@ -29,6 +30,7 @@ app.include_router(patients_router)
 app.include_router(auth_router)
 app.include_router(transcripts_router)
 app.include_router(notes_router)
+app.include_router(scheduling_router)
 
 
 @app.get("/health")
