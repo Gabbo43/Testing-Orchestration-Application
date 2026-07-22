@@ -159,6 +159,21 @@ export interface PrescriptionsOut {
   entries: PrescriptionSummaryOut[];
 }
 
+export interface MyPrescriptionOut {
+  booking_id: string;
+  doctor_full_name: string;
+  scheduled_at: string;
+  diagnosis: string;
+  medications: string[];
+  approved_at: string | null;
+  sent_at: string | null;
+}
+
+export interface MyPrescriptionsOut {
+  count: number;
+  entries: MyPrescriptionOut[];
+}
+
 export interface TranscriptOut {
   booking_id: string;
   text: string;
@@ -392,6 +407,16 @@ export async function getPatients(): Promise<PatientsOut> {
 
 export async function getPrescriptions(): Promise<PrescriptionsOut> {
   const response = await fetch(`${API_BASE_URL}/api/consultations/prescriptions`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getMyPrescriptions(): Promise<MyPrescriptionsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/patients/me/prescriptions`, {
     credentials: "include",
   });
   if (!response.ok) {

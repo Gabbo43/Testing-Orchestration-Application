@@ -5,11 +5,18 @@ import uuid
 from pymongo.database import Database
 from sqlalchemy.orm import Session
 
+from opdvertex.modules.auth.models import User
 from opdvertex.modules.notes import repository
 from opdvertex.modules.notes.client import SummarizationClient
 from opdvertex.modules.notes.mailer import EmailSender
 from opdvertex.modules.notes.pdf import generate_prescription_pdf
-from opdvertex.modules.notes.schemas import NoteOut, PrescriptionSummaryOut, PrescriptionsOut
+from opdvertex.modules.notes.schemas import (
+    MyPrescriptionOut,
+    MyPrescriptionsOut,
+    NoteOut,
+    PrescriptionSummaryOut,
+    PrescriptionsOut,
+)
 from opdvertex.modules.patients import repository as patients_repository
 from opdvertex.modules.transcripts import repository as transcripts_repository
 from opdvertex.modules.transcripts.service import TranscriptNotFoundError
@@ -143,6 +150,33 @@ def send_prescription(
 
     updated = repository.mark_sent(mongo_db, booking_id, patient.contact_email)
     return _to_out(booking_id, updated)
+
+
+def get_my_prescriptions(mongo_db: Database, db_session: Session, email: str) -> MyPrescriptionsOut:
+    """Only approved prescriptions - a draft is unreviewed AI output the
+    doctor hasn't signed off on yet, not something a patient should see as
+    their actual prescription."""
+    rows = patients_repository.get_bookings_for_email(db_session, email)
+    entries = []
+    for booking, _patient in rows:
+        doc = repository.get_note(mongo_db, booking.id)
+        if doc is None or doc["prescription_status"] != "approved":
+            continue
+        doctor = db_session.get(User, booking.doctor_id) if booking.doctor_id else None
+        doctor_full_name = (doctor.full_name or doctor.email) if doctor else "Unknown"
+        entries.append(
+            MyPrescriptionOut(
+                booking_id=booking.id,
+                doctor_full_name=doctor_full_name,
+                scheduled_at=booking.scheduled_at,
+                diagnosis=doc["diagnosis"],
+                medications=doc["medications"],
+                approved_at=doc["approved_at"],
+                sent_at=doc["sent_at"],
+            )
+        )
+    entries.sort(key=lambda entry: entry.scheduled_at, reverse=True)
+    return MyPrescriptionsOut(count=len(entries), entries=entries)
 
 
 def list_prescriptions(mongo_db: Database, db_session: Session) -> PrescriptionsOut:

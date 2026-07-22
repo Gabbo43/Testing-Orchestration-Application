@@ -1,14 +1,16 @@
 import { useState } from "react";
 import BookingTab from "./patient/BookingTab";
 import DashboardTab from "./patient/DashboardTab";
+import PrescriptionsTab from "./patient/PrescriptionsTab";
 import RegistrationTab from "./patient/RegistrationTab";
 
-type TabId = "dashboard" | "registration" | "booking";
+type TabId = "dashboard" | "registration" | "booking" | "prescriptions";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "registration", label: "Registration" },
   { id: "booking", label: "Booking" },
+  { id: "prescriptions", label: "Prescriptions" },
 ];
 
 export default function PatientDashboardPage() {
@@ -37,6 +39,7 @@ export default function PatientDashboardPage() {
         {activeTab === "dashboard" && <DashboardTab />}
         {activeTab === "registration" && <RegistrationTab />}
         {activeTab === "booking" && <BookingTab />}
+        {activeTab === "prescriptions" && <PrescriptionsTab />}
       </div>
     </main>
   );

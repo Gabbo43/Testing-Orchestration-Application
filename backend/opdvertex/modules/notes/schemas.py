@@ -46,3 +46,18 @@ class PrescriptionSummaryOut(BaseModel):
 class PrescriptionsOut(BaseModel):
     count: int
     entries: list[PrescriptionSummaryOut]
+
+
+class MyPrescriptionOut(BaseModel):
+    booking_id: uuid.UUID
+    doctor_full_name: str
+    scheduled_at: datetime
+    diagnosis: str
+    medications: list[str]
+    approved_at: datetime | None
+    sent_at: datetime | None
+
+
+class MyPrescriptionsOut(BaseModel):
+    count: int
+    entries: list[MyPrescriptionOut]
