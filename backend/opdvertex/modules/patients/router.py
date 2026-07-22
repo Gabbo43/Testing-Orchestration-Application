@@ -2,11 +2,15 @@ import uuid
 from datetime import date as date_type
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pymongo.database import Database
 from sqlalchemy.orm import Session
 
 from opdvertex.core.database import get_db
+from opdvertex.core.mongo import get_mongo_db
 from opdvertex.modules.auth.dependencies import require_role
 from opdvertex.modules.auth.models import ADMIN, DOCTOR, PATIENT, User
+from opdvertex.modules.notes import service as notes_service
+from opdvertex.modules.notes.schemas import MyPrescriptionsOut
 from opdvertex.modules.patients import service
 from opdvertex.modules.patients.schemas import (
     AppointmentsOut,
@@ -96,6 +100,15 @@ def create_my_booking(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SlotUnavailableError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/patients/me/prescriptions", response_model=MyPrescriptionsOut)
+def read_my_prescriptions(
+    db: Session = Depends(get_db),
+    mongo_db: Database = Depends(get_mongo_db),
+    patient: User = Depends(require_role(PATIENT)),
+) -> MyPrescriptionsOut:
+    return notes_service.get_my_prescriptions(mongo_db, db, patient.email)
 
 
 @router.get("/patients/me", response_model=PatientProfileOut)
