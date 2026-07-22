@@ -182,7 +182,7 @@ export default function ConsultationDetailPage() {
   return (
     <main>
       <p>
-        <Link to="/queue">Back to queue</Link>
+        <Link to="/queue">Back to calendar</Link>
       </p>
       <h1>Consultation</h1>
 

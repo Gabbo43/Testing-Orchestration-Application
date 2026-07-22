@@ -1,11 +1,21 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BookPatientTab from "../BookPatientTab";
 import * as api from "../../../api/client";
 
 describe("BookPatientTab", () => {
+  beforeEach(() => {
+    vi.spyOn(api, "getDoctors").mockResolvedValue({
+      count: 1,
+      entries: [{ doctor_id: "d1", full_name: "Dr. Smith" }],
+    });
+    vi.spyOn(api, "getDoctorAvailability").mockResolvedValue({
+      slots: ["2026-08-03T09:00:00Z"],
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -14,6 +24,15 @@ describe("BookPatientTab", () => {
     await user.type(screen.getByLabelText("Full name"), "Jane Doe");
     await user.type(screen.getByLabelText("Date of birth"), "1990-04-12");
     await user.type(screen.getByLabelText("Reason for visit"), "Cough");
+  }
+
+  async function chooseDoctorDateAndTime(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(await screen.findByLabelText("Doctor"), "d1");
+    await user.type(screen.getByLabelText("Date"), "2026-08-03");
+    await user.selectOptions(
+      await screen.findByLabelText("Time"),
+      "2026-08-03T09:00:00Z"
+    );
   }
 
   it("blocks submission and shows an error when neither phone nor email is provided", async () => {
@@ -26,6 +45,7 @@ describe("BookPatientTab", () => {
     );
 
     await fillRequiredFields(user);
+    await chooseDoctorDateAndTime(user);
     await user.click(screen.getByRole("button", { name: /book patient/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -34,15 +54,17 @@ describe("BookPatientTab", () => {
     expect(createBookingSpy).not.toHaveBeenCalled();
   });
 
-  it("submits the booking and displays the returned queue position", async () => {
+  it("submits the booking and displays the returned confirmation", async () => {
     vi.spyOn(api, "createBooking").mockResolvedValue({
       booking_id: "b1",
       patient_id: "p1",
       full_name: "Jane Doe",
+      doctor_id: "d1",
+      doctor_full_name: "Dr. Smith",
+      scheduled_at: "2026-08-03T09:00:00Z",
       reason_for_visit: "Cough",
-      status: "waiting",
+      status: "scheduled",
       booked_at: "2026-07-02T09:00:00Z",
-      queue_position: 1,
     });
     const user = userEvent.setup();
     render(
@@ -53,6 +75,7 @@ describe("BookPatientTab", () => {
 
     await fillRequiredFields(user);
     await user.type(screen.getByLabelText("Phone"), "+1-555-0100");
+    await chooseDoctorDateAndTime(user);
     await user.click(screen.getByRole("button", { name: /book patient/i }));
 
     await waitFor(() => {
@@ -61,10 +84,12 @@ describe("BookPatientTab", () => {
         date_of_birth: "1990-04-12",
         contact_phone: "+1-555-0100",
         contact_email: null,
+        doctor_id: "d1",
+        scheduled_at: "2026-08-03T09:00:00Z",
         reason_for_visit: "Cough",
       });
     });
-    expect(await screen.findByText(/queue position/i)).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    const confirmation = await screen.findByText("Booked with", { exact: false });
+    expect(confirmation).toHaveTextContent("Dr. Smith");
   });
 });

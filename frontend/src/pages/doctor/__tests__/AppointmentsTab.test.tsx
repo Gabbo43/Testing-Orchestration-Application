@@ -8,14 +8,20 @@ const entries = [
     booking_id: "b1",
     patient_id: "p1",
     full_name: "Alice",
+    doctor_id: "d1",
+    doctor_full_name: "Dr. Smith",
+    scheduled_at: "2026-07-05T09:00:00Z",
     reason_for_visit: "Checkup",
-    status: "waiting",
+    status: "scheduled",
     booked_at: "2026-07-02T09:00:00Z",
   },
   {
     booking_id: "b2",
     patient_id: "p2",
     full_name: "Bob",
+    doctor_id: "d1",
+    doctor_full_name: "Dr. Smith",
+    scheduled_at: "2026-07-05T09:30:00Z",
     reason_for_visit: "Follow-up",
     status: "in_consultation",
     booked_at: "2026-07-02T09:05:00Z",
@@ -34,7 +40,7 @@ describe("AppointmentsTab", () => {
 
     const rows = await screen.findAllByRole("row");
     expect(rows[1]).toHaveTextContent("Alice");
-    expect(rows[1]).toHaveTextContent("waiting");
+    expect(rows[1]).toHaveTextContent("scheduled");
     expect(rows[2]).toHaveTextContent("Bob");
     expect(rows[2]).toHaveTextContent("in_consultation");
   });

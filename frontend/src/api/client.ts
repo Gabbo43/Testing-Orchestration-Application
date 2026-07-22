@@ -5,6 +5,8 @@ export interface BookingCreate {
   date_of_birth: string;
   contact_phone?: string | null;
   contact_email?: string | null;
+  doctor_id: string;
+  scheduled_at: string;
   reason_for_visit: string;
 }
 
@@ -12,15 +14,26 @@ export interface BookingOut {
   booking_id: string;
   patient_id: string;
   full_name: string;
+  doctor_id: string;
+  doctor_full_name: string;
+  scheduled_at: string;
   reason_for_visit: string;
   status: string;
   booked_at: string;
-  queue_position: number;
 }
 
-export interface QueueOut {
+export interface DoctorOut {
+  doctor_id: string;
+  full_name: string;
+}
+
+export interface DoctorsOut {
   count: number;
-  entries: BookingOut[];
+  entries: DoctorOut[];
+}
+
+export interface AvailableSlotsOut {
+  slots: string[];
 }
 
 export interface ConsultationOut {
@@ -29,6 +42,7 @@ export interface ConsultationOut {
   full_name: string;
   reason_for_visit: string;
   status: string;
+  scheduled_at: string;
   called_at: string;
 }
 
@@ -81,15 +95,18 @@ export interface PatientProfileOut {
 }
 
 export interface SelfBookingCreate {
+  doctor_id: string;
+  scheduled_at: string;
   reason_for_visit: string;
 }
 
 export interface MyBookingOut {
   booking_id: string;
+  doctor_full_name: string;
+  scheduled_at: string;
   reason_for_visit: string;
   status: string;
   booked_at: string;
-  queue_position: number | null;
 }
 
 export interface MyBookingsOut {
@@ -101,6 +118,9 @@ export interface BookingDetailOut {
   booking_id: string;
   patient_id: string;
   full_name: string;
+  doctor_id: string;
+  doctor_full_name: string;
+  scheduled_at: string;
   reason_for_visit: string;
   status: string;
   booked_at: string;
@@ -200,16 +220,40 @@ export async function createBooking(payload: BookingCreate): Promise<BookingOut>
   return response.json();
 }
 
-export async function getQueue(): Promise<QueueOut> {
-  const response = await fetch(`${API_BASE_URL}/api/queue`, { credentials: "include" });
+export async function getDoctors(): Promise<DoctorsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/doctors`, { credentials: "include" });
   if (!response.ok) {
     throw new ApiError(await parseErrorDetail(response));
   }
   return response.json();
 }
 
-export async function callNextPatient(): Promise<ConsultationOut> {
-  const response = await fetch(`${API_BASE_URL}/api/queue/call-next`, {
+export async function getDoctorAvailability(
+  doctorId: string,
+  date: string
+): Promise<AvailableSlotsOut> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/doctors/${doctorId}/availability?date=${date}`,
+    { credentials: "include" }
+  );
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function getAppointmentsForDay(date: string): Promise<AppointmentsOut> {
+  const response = await fetch(`${API_BASE_URL}/api/appointments?date=${date}`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response));
+  }
+  return response.json();
+}
+
+export async function startConsultation(bookingId: string): Promise<ConsultationOut> {
+  const response = await fetch(`${API_BASE_URL}/api/appointments/${bookingId}/start`, {
     method: "POST",
     credentials: "include",
   });
