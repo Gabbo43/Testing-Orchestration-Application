@@ -18,6 +18,13 @@ exactly as before this ticket), and `docker-compose.gpu.yml` adds the GPU
 device reservation only when a host explicitly opts in - the same pattern
 already used by `docker-compose.offline.yml` / `OFFLINE-VERIFICATION.md`.
 
+**Recommended everyday entrypoint:** `./start.sh` (KAN-34) auto-detects a
+usable NVIDIA GPU (both `nvidia-smi` and Docker's `nvidia` runtime must be
+present) and picks the right `-f` flags automatically, falling back to
+CPU-only if GPU-mode startup itself fails. The explicit `-f` commands below
+remain useful for manual verification/debugging, but day-to-day you
+shouldn't need to choose between them yourself.
+
 ## Reproducing the verification
 
 **CPU fallback (AC2) - any machine:**
