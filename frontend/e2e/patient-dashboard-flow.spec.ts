@@ -1,12 +1,23 @@
 import { test, expect } from "@playwright/test";
-import { createDoctorAccount, login, loginAsAdmin, logout, registerPatient } from "./helpers";
+import {
+  createDoctorAccount,
+  login,
+  loginAsAdmin,
+  logout,
+  pickDoctorDateAndTime,
+  registerPatient,
+  tomorrowIso,
+} from "./helpers";
 
-test("a patient can register, see their booking, and see status update after being called in", async ({
+test("a patient can register, see their booking, and see status update after the doctor starts it", async ({
   page,
 }) => {
   const suffix = Date.now();
   const patientEmail = `patient-e2e-${suffix}@example.com`;
   const patientPassword = "patient-password123";
+  const doctorEmail = `doctor-patient-e2e-${suffix}@example.com`;
+  const doctorLabel = `Dr. Patient E2E ${suffix}`;
+  const doctorPassword = "doctor-password123";
   const reason = `E2E visit ${suffix}`;
 
   // Register and land on an empty dashboard.
@@ -14,48 +25,44 @@ test("a patient can register, see their booking, and see status update after bei
   await expect(page.getByText("No bookings yet.")).toBeVisible();
   await logout(page);
 
-  // Admin books a patient using the SAME email as the registered account.
+  // Admin creates a throwaway doctor, then books the SAME patient email
+  // with that doctor for a specific date and time.
   await loginAsAdmin(page);
+  await createDoctorAccount(page, doctorEmail, doctorPassword, doctorLabel);
+  await page.reload();
+
   await page.getByLabel("Full name").fill("Pat Example");
   await page.getByLabel("Date of birth").fill("1990-04-12");
   await page.getByLabel("Email").fill(patientEmail);
+  await pickDoctorDateAndTime(page, doctorLabel, tomorrowIso());
   await page.getByLabel("Reason for visit").fill(reason);
   await page.getByRole("button", { name: /book patient/i }).click();
-  await expect(page.getByText(/queue position/i)).toBeVisible();
-
-  // Create a throwaway doctor to call the patient in.
-  const doctorEmail = `doctor-patient-e2e-${suffix}@example.com`;
-  const doctorPassword = "doctor-password123";
-  await createDoctorAccount(page, doctorEmail, doctorPassword);
+  await expect(page.getByText("Booked with", { exact: false })).toBeVisible();
   await logout(page);
 
-  // Patient sees the booking with a queue position (waiting).
+  // Patient sees the scheduled booking with the doctor's name.
   await login(page, patientEmail, patientPassword);
   await expect(page).toHaveURL(/\/patient$/);
   const row = page.getByRole("row", { name: new RegExp(reason) });
   await expect(row).toBeVisible();
-  await expect(row).toContainText("waiting");
+  await expect(row).toContainText("scheduled");
+  await expect(row).toContainText(doctorLabel);
+  const bookingId = (await row.getAttribute("data-booking-id")) ?? undefined;
   await logout(page);
 
-  // Doctor calls patients in until ours is reached (other e2e specs may have
-  // left unrelated patients waiting ahead of ours in the global queue).
+  // Doctor starts this specific appointment.
   await login(page, doctorEmail, doctorPassword);
   await expect(page).toHaveURL(/\/queue$/);
-  // Other e2e specs may leave unrelated patients waiting ahead of ours in the
-  // global queue, so call-next repeatedly until we reach our own booking.
-  let called: { reason_for_visit?: string } | null = null;
-  for (let attempt = 0; attempt < 20 && called?.reason_for_visit !== reason; attempt++) {
-    const response = await page.request.post("http://localhost:8000/api/queue/call-next");
-    if (!response.ok()) break;
-    called = await response.json();
-  }
-  expect(called?.reason_for_visit).toBe(reason);
+  expect(bookingId).toBeTruthy();
+  const startResponse = await page.request.post(
+    `http://localhost:8000/api/appointments/${bookingId}/start`
+  );
+  expect(startResponse.ok()).toBe(true);
   await logout(page);
 
-  // Patient's dashboard now shows in_consultation with no queue position.
+  // Patient's dashboard now shows in_consultation.
   await login(page, patientEmail, patientPassword);
   await expect(page).toHaveURL(/\/patient$/);
   const updatedRow = page.getByRole("row", { name: new RegExp(reason) });
   await expect(updatedRow).toContainText("in_consultation");
-  await expect(updatedRow).toContainText("–");
 });

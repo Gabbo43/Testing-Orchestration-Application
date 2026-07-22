@@ -1,41 +1,53 @@
 import { test, expect } from "@playwright/test";
-import { createDoctorAccount, login, loginAsAdmin, logout } from "./helpers";
+import {
+  createDoctorAccount,
+  login,
+  loginAsAdmin,
+  logout,
+  pickDoctorDateAndTime,
+  tomorrowIso,
+} from "./helpers";
 
 test("doctor can open a consultation, record, and see a transcript state after stopping", async ({
   page,
 }) => {
   const suffix = Date.now();
   const doctorEmail = `doctor-transcribe-e2e-${suffix}@example.com`;
+  const doctorLabel = `Dr. Transcribe E2E ${suffix}`;
   const doctorPassword = "doctor-password123";
   const reason = `Transcription E2E ${suffix}`;
   const patientEmail = `pat-example-${suffix}@example.com`;
 
   await loginAsAdmin(page);
-  await createDoctorAccount(page, doctorEmail, doctorPassword);
+  await createDoctorAccount(page, doctorEmail, doctorPassword, doctorLabel);
+  await page.reload();
 
   await page.getByLabel("Full name").fill("Pat Example");
   await page.getByLabel("Date of birth").fill("1990-04-12");
   await page.getByLabel("Phone").fill("+1-555-0100");
   await page.getByLabel("Email").fill(patientEmail);
+  await pickDoctorDateAndTime(page, doctorLabel, tomorrowIso());
   await page.getByLabel("Reason for visit").fill(reason);
   await page.getByRole("button", { name: /book patient/i }).click();
-  await expect(page.getByText(/queue position/i)).toBeVisible();
+  await expect(page.getByText("Booked with", { exact: false })).toBeVisible();
 
   await logout(page);
   await login(page, doctorEmail, doctorPassword);
   await expect(page).toHaveURL(/\/queue$/);
 
-  // Other specs may leave unrelated patients waiting ahead of ours.
-  let called: { reason_for_visit?: string; booking_id?: string } | null = null;
-  for (let attempt = 0; attempt < 20 && called?.reason_for_visit !== reason; attempt++) {
-    const response = await page.request.post("http://localhost:8000/api/queue/call-next");
-    if (!response.ok()) break;
-    called = await response.json();
-  }
-  expect(called?.reason_for_visit).toBe(reason);
-  const bookingId = called?.booking_id;
+  const appointments = await page.request
+    .get(`http://localhost:8000/api/appointments?date=${tomorrowIso()}`)
+    .then((r) => r.json());
+  const appointment = appointments.entries.find(
+    (entry: { reason_for_visit: string }) => entry.reason_for_visit === reason
+  );
+  expect(appointment).toBeTruthy();
+  const startResponse = await page.request.post(
+    `http://localhost:8000/api/appointments/${appointment.booking_id}/start`
+  );
+  expect(startResponse.ok()).toBe(true);
 
-  await page.goto(`/consultation/${bookingId}`);
+  await page.goto(`/consultation/${appointment.booking_id}`);
   await expect(page.getByText("Pat Example", { exact: false })).toBeVisible();
   await expect(page.getByText("No transcript yet.")).toBeVisible();
 

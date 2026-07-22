@@ -16,23 +16,25 @@ describe("DashboardTab", () => {
     expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
   });
 
-  it("renders bookings with queue position, and a dash when absent", async () => {
+  it("renders bookings with doctor and scheduled time", async () => {
     vi.spyOn(api, "getMyBookings").mockResolvedValue({
       count: 2,
       entries: [
         {
           booking_id: "b1",
+          doctor_full_name: "Dr. Smith",
+          scheduled_at: "2026-08-03T09:00:00Z",
           reason_for_visit: "Cough",
-          status: "waiting",
+          status: "scheduled",
           booked_at: "2026-07-02T09:00:00Z",
-          queue_position: 2,
         },
         {
           booking_id: "b2",
+          doctor_full_name: "Dr. Jones",
+          scheduled_at: "2026-06-01T09:00:00Z",
           reason_for_visit: "Follow-up",
           status: "completed",
           booked_at: "2026-06-01T09:00:00Z",
-          queue_position: null,
         },
       ],
     });
@@ -40,9 +42,9 @@ describe("DashboardTab", () => {
     render(<DashboardTab />);
 
     const rows = await screen.findAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Dr. Smith");
     expect(rows[1]).toHaveTextContent("Cough");
-    expect(rows[1]).toHaveTextContent("2");
+    expect(rows[2]).toHaveTextContent("Dr. Jones");
     expect(rows[2]).toHaveTextContent("Follow-up");
-    expect(rows[2]).toHaveTextContent("–");
   });
 });

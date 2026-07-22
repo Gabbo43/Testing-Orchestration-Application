@@ -14,7 +14,7 @@ function renderPage() {
 }
 
 function mockAllTabData() {
-  vi.spyOn(api, "getQueue").mockResolvedValue({ count: 0, entries: [] });
+  vi.spyOn(api, "getAppointmentsForDay").mockResolvedValue({ count: 0, entries: [] });
   vi.spyOn(api, "getConsultations").mockResolvedValue({ count: 0, entries: [] });
   vi.spyOn(api, "getAppointments").mockResolvedValue({ count: 0, entries: [] });
   vi.spyOn(api, "getPrescriptions").mockResolvedValue({ count: 0, entries: [] });
@@ -38,7 +38,7 @@ describe("DoctorDashboardPage", () => {
       "Patients",
     ]);
     expect(screen.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("No patients waiting.")).toBeInTheDocument();
+    expect(await screen.findByText("No patients in consultation.")).toBeInTheDocument();
   });
 
   it("switches to the Appointments panel without navigating away, and back", async () => {
@@ -46,11 +46,11 @@ describe("DoctorDashboardPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByText("No patients waiting."); // Home has loaded
+    await screen.findByText("No patients in consultation."); // Home has loaded
 
     await user.click(screen.getByRole("tab", { name: "Appointments" }));
     expect(await screen.findByText("No appointments yet.")).toBeInTheDocument();
-    expect(screen.queryByText("No patients waiting.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No patients in consultation.")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Appointments" })).toHaveAttribute(
       "aria-selected",
       "true"
@@ -58,7 +58,7 @@ describe("DoctorDashboardPage", () => {
     expect(screen.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "false");
 
     await user.click(screen.getByRole("tab", { name: "Home" }));
-    expect(await screen.findByText("No patients waiting.")).toBeInTheDocument();
+    expect(await screen.findByText("No patients in consultation.")).toBeInTheDocument();
     expect(screen.queryByText("No appointments yet.")).not.toBeInTheDocument();
   });
 

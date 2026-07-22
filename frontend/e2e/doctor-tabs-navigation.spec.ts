@@ -9,7 +9,7 @@ test("a doctor can switch between all 4 dashboard tabs without a full page reloa
 
   // Home is active by default.
   await expect(page.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: /waiting/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /currently in consultation/i })).toBeVisible();
 
   await page.getByRole("tab", { name: "Appointments" }).click();
   await expect(page).toHaveURL(/\/queue$/); // still the same route - no full navigation
@@ -17,7 +17,7 @@ test("a doctor can switch between all 4 dashboard tabs without a full page reloa
     "aria-selected",
     "true"
   );
-  await expect(page.getByRole("heading", { name: /waiting/i })).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: /currently in consultation/i })).not.toBeVisible();
 
   await page.getByRole("tab", { name: "Prescriptions" }).click();
   await expect(page).toHaveURL(/\/queue$/);
@@ -35,5 +35,5 @@ test("a doctor can switch between all 4 dashboard tabs without a full page reloa
 
   await page.getByRole("tab", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/queue$/);
-  await expect(page.getByRole("heading", { name: /waiting/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /currently in consultation/i })).toBeVisible();
 });

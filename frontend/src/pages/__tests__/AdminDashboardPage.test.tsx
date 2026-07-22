@@ -31,7 +31,7 @@ describe("AdminDashboardPage", () => {
 
     await user.click(screen.getByRole("tab", { name: "Accounts" }));
     expect(screen.getByLabelText("Role")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Full name")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Book a Patient" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Accounts" })).toHaveAttribute(
       "aria-selected",
       "true"

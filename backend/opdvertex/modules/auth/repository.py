@@ -12,8 +12,10 @@ def get_user_by_email(db: Session, email: str) -> User | None:
     return db.execute(select(User).where(User.email == email)).scalar_one_or_none()
 
 
-def create_user(db: Session, *, email: str, password_hash: str, role: str) -> User:
-    user = User(email=email, password_hash=password_hash, role=role)
+def create_user(
+    db: Session, *, email: str, password_hash: str, role: str, full_name: str | None = None
+) -> User:
+    user = User(email=email, password_hash=password_hash, role=role, full_name=full_name)
     db.add(user)
     db.flush()
     return user

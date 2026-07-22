@@ -21,14 +21,38 @@ export async function loginAsAdmin(page: Page) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-export async function createDoctorAccount(page: Page, email: string, password: string) {
+export async function createDoctorAccount(
+  page: Page,
+  email: string,
+  password: string,
+  fullName?: string
+) {
   // Assumes an authenticated admin session is already active on `page`.
   const response = await page.request.post("http://localhost:8000/api/auth/users", {
-    data: { email, password, role: "doctor" },
+    data: { email, password, role: "doctor", full_name: fullName ?? null },
   });
   if (!response.ok()) {
     throw new Error(`Failed to create doctor account: ${response.status()}`);
   }
+}
+
+// Tomorrow, so a slot is always within clinic hours regardless of what time
+// the test happens to run.
+export function tomorrowIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// Fills the Doctor/Date/Time trio shared by the admin and patient booking
+// forms (same field ids on both), picking the first open slot rather than
+// matching on formatted time text, which is timezone/locale-dependent.
+export async function pickDoctorDateAndTime(page: Page, doctorLabel: string, dateStr: string) {
+  await page.getByLabel("Doctor").selectOption({ label: doctorLabel });
+  await page.getByLabel("Date", { exact: true }).fill(dateStr);
+  const timeSelect = page.getByLabel("Time");
+  await expect(timeSelect.locator("option")).not.toHaveCount(1);
+  await timeSelect.selectOption({ index: 1 });
 }
 
 export async function logout(page: Page) {

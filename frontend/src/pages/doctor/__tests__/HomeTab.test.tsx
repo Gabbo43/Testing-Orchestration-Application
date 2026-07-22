@@ -1,33 +1,28 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomeTab from "../HomeTab";
 import * as api from "../../../api/client";
 
-const waitingEntries = [
-  {
-    booking_id: "b1",
-    patient_id: "p1",
-    full_name: "Alice",
-    reason_for_visit: "Checkup",
-    status: "waiting",
-    booked_at: "2026-07-02T09:00:00Z",
-    queue_position: 1,
-  },
-  {
-    booking_id: "b2",
-    patient_id: "p2",
-    full_name: "Bob",
-    reason_for_visit: "Follow-up",
-    status: "waiting",
-    booked_at: "2026-07-02T09:05:00Z",
-    queue_position: 2,
-  },
-];
+const scheduledAlice = {
+  booking_id: "b1",
+  patient_id: "p1",
+  full_name: "Alice",
+  doctor_id: "d1",
+  doctor_full_name: "Dr. Smith",
+  scheduled_at: "2026-08-03T09:00:00Z",
+  reason_for_visit: "Checkup",
+  status: "scheduled",
+  booked_at: "2026-07-02T09:00:00Z",
+};
 
 function mockEmptyConsultations() {
   return vi.spyOn(api, "getConsultations").mockResolvedValue({ count: 0, entries: [] });
+}
+
+function mockEmptyWeek() {
+  return vi.spyOn(api, "getAppointmentsForDay").mockResolvedValue({ count: 0, entries: [] });
 }
 
 function renderHomeTab() {
@@ -43,70 +38,55 @@ describe("HomeTab", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders queue rows in the given order", async () => {
-    vi.spyOn(api, "getQueue").mockResolvedValue({ count: 2, entries: waitingEntries });
+  it("renders an appointment in its scheduled slot with a Start button", async () => {
+    const spy = mockEmptyWeek();
+    spy.mockResolvedValueOnce({ count: 1, entries: [scheduledAlice] });
     mockEmptyConsultations();
 
     renderHomeTab();
 
-    const rows = await screen.findAllByRole("row");
-    // rows[0] is the header row
-    expect(rows[1]).toHaveTextContent("Alice");
-    expect(rows[2]).toHaveTextContent("Bob");
+    expect(await screen.findByText("Alice")).toBeInTheDocument();
+    expect(screen.getByText("09:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /start/i })).toBeInTheDocument();
   });
 
-  it("shows an empty-queue message when there are no waiting patients", async () => {
-    vi.spyOn(api, "getQueue").mockResolvedValue({ count: 0, entries: [] });
+  it("shows an empty calendar and empty-consultations message when nothing is scheduled", async () => {
+    mockEmptyWeek();
     mockEmptyConsultations();
 
     renderHomeTab();
 
-    expect(await screen.findByText("No patients waiting.")).toBeInTheDocument();
+    expect(await screen.findByText("No patients in consultation.")).toBeInTheDocument();
+    expect(screen.getByText("09:00")).toBeInTheDocument();
   });
 
-  it("shows a call-into-consultation button only on the front-of-queue row", async () => {
-    vi.spyOn(api, "getQueue").mockResolvedValue({ count: 2, entries: waitingEntries });
+  it("starts a consultation and reloads the calendar", async () => {
+    const spy = mockEmptyWeek();
+    spy.mockResolvedValueOnce({ count: 1, entries: [scheduledAlice] });
     mockEmptyConsultations();
-
-    renderHomeTab();
-
-    const rows = await screen.findAllByRole("row");
-    expect(
-      within(rows[1]).getByRole("button", { name: /call into consultation/i })
-    ).toBeInTheDocument();
-    expect(
-      within(rows[2]).queryByRole("button", { name: /call into consultation/i })
-    ).not.toBeInTheDocument();
-  });
-
-  it("calls callNextPatient and reloads both lists when the button is clicked", async () => {
-    const getQueueSpy = vi
-      .spyOn(api, "getQueue")
-      .mockResolvedValue({ count: 2, entries: waitingEntries });
-    const getConsultationsSpy = mockEmptyConsultations();
-    const callNextSpy = vi.spyOn(api, "callNextPatient").mockResolvedValue({
+    const startSpy = vi.spyOn(api, "startConsultation").mockResolvedValue({
       booking_id: "b1",
       patient_id: "p1",
       full_name: "Alice",
       reason_for_visit: "Checkup",
       status: "in_consultation",
+      scheduled_at: "2026-08-03T09:00:00Z",
       called_at: "2026-07-02T09:10:00Z",
     });
 
     const user = userEvent.setup();
     renderHomeTab();
 
-    const button = await screen.findByRole("button", { name: /call into consultation/i });
-    const callsBefore = getQueueSpy.mock.calls.length;
+    const button = await screen.findByRole("button", { name: /start/i });
+    const callsBefore = spy.mock.calls.length;
     await user.click(button);
 
-    await waitFor(() => expect(callNextSpy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(getQueueSpy.mock.calls.length).toBeGreaterThan(callsBefore));
-    expect(getConsultationsSpy.mock.calls.length).toBeGreaterThan(1);
+    await waitFor(() => expect(startSpy).toHaveBeenCalledWith("b1"));
+    await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThan(callsBefore));
   });
 
   it("renders the Currently in Consultation section from getConsultations", async () => {
-    vi.spyOn(api, "getQueue").mockResolvedValue({ count: 0, entries: [] });
+    mockEmptyWeek();
     vi.spyOn(api, "getConsultations").mockResolvedValue({
       count: 1,
       entries: [
@@ -115,6 +95,7 @@ describe("HomeTab", () => {
           patient_id: "p3",
           full_name: "Carol",
           reason_for_visit: "Annual physical",
+          scheduled_at: "2026-07-02T09:15:00Z",
           called_at: "2026-07-02T09:15:00Z",
           status: "in_consultation",
         },

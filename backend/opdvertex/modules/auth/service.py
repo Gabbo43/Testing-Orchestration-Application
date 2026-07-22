@@ -87,6 +87,7 @@ def create_user(db: Session, data: UserCreate) -> UserOut:
         email=data.email,
         password_hash=security.hash_password(data.password),
         role=data.role,
+        full_name=data.full_name,
     )
     db.commit()
-    return UserOut(id=user.id, email=user.email, role=user.role)
+    return UserOut(id=user.id, email=user.email, role=user.role, full_name=user.full_name)

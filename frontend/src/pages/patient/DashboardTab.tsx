@@ -33,19 +33,21 @@ export default function DashboardTab() {
         <table>
           <thead>
             <tr>
+              <th>Doctor</th>
+              <th>Scheduled for</th>
               <th>Reason</th>
               <th>Status</th>
               <th>Booked at</th>
-              <th>Queue position</th>
             </tr>
           </thead>
           <tbody>
             {bookings.entries.map((entry) => (
-              <tr key={entry.booking_id}>
+              <tr key={entry.booking_id} data-booking-id={entry.booking_id}>
+                <td>{entry.doctor_full_name}</td>
+                <td>{new Date(entry.scheduled_at).toLocaleString()}</td>
                 <td>{entry.reason_for_visit}</td>
                 <td>{entry.status}</td>
                 <td>{new Date(entry.booked_at).toLocaleString()}</td>
-                <td>{entry.queue_position ?? "–"}</td>
               </tr>
             ))}
           </tbody>
