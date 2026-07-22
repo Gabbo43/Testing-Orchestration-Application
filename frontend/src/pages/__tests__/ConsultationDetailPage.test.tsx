@@ -46,6 +46,7 @@ class FakeMediaRecorder {
   onstop: (() => void) | null = null;
   mimeType = "audio/webm";
   stream: MediaStream;
+  private stopped = false;
 
   constructor(stream: MediaStream) {
     this.stream = stream;
@@ -55,6 +56,14 @@ class FakeMediaRecorder {
   start() {}
 
   stop() {
+    // Guards against the component's real (un-mocked) segment-interval
+    // setTimeout firing a second, redundant stop() later - tests trigger
+    // stop() directly to simulate a segment interval elapsing without
+    // waiting SEGMENT_DURATION_MS of real wall-clock time, but that
+    // background timer is still scheduled and would otherwise fire during a
+    // later, unrelated test.
+    if (this.stopped) return;
+    this.stopped = true;
     this.ondataavailable?.({ data: new Blob(["fake-audio-chunk"]) });
     this.onstop?.();
   }
@@ -139,9 +148,54 @@ describe("ConsultationDetailPage", () => {
     await user.click(screen.getByRole("button", { name: /stop recording/i }));
 
     await waitFor(() => {
-      expect(postTranscriptSpy).toHaveBeenCalledWith("b1", expect.any(Blob));
+      expect(postTranscriptSpy).toHaveBeenCalledWith("b1", expect.any(Blob), false);
     });
     expect(await screen.findByText("Transcribed text.")).toBeInTheDocument();
+  });
+
+  it("uploads segments on a rolling interval, appending after the first, and only generates a note after Stop", async () => {
+    vi.spyOn(api, "getBooking").mockResolvedValue(booking);
+    vi.spyOn(api, "getTranscript").mockResolvedValue(null);
+    vi.spyOn(api, "getNote").mockResolvedValue(null);
+    const postTranscriptSpy = vi.spyOn(api, "postTranscript").mockResolvedValue({
+      booking_id: "b1",
+      text: "Segment text.",
+      created_at: "2026-07-02T09:05:00Z",
+      updated_at: "2026-07-02T09:05:00Z",
+    });
+    const postNoteSpy = vi.spyOn(api, "postNote").mockResolvedValue(fakeNote);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: /start recording/i }));
+    expect(await screen.findByText("Recording...")).toBeInTheDocument();
+
+    // Trigger each segment's recorder directly to simulate its interval
+    // elapsing, rather than waiting SEGMENT_DURATION_MS of real time.
+    FakeMediaRecorder.instances[0].stop();
+    await waitFor(() => {
+      expect(postTranscriptSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(postTranscriptSpy).toHaveBeenNthCalledWith(1, "b1", expect.any(Blob), false);
+
+    await waitFor(() => {
+      expect(FakeMediaRecorder.instances).toHaveLength(2);
+    });
+    FakeMediaRecorder.instances[1].stop();
+    await waitFor(() => {
+      expect(postTranscriptSpy).toHaveBeenCalledTimes(2);
+    });
+    expect(postTranscriptSpy).toHaveBeenNthCalledWith(2, "b1", expect.any(Blob), true);
+
+    expect(postNoteSpy).not.toHaveBeenCalled();
+    // Still recording - the rolling segments haven't stopped on their own.
+    expect(screen.getByText("Recording...")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /stop recording/i }));
+    await waitFor(() => {
+      expect(postNoteSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("auto-generates a note after transcript upload, with no button click", async () => {

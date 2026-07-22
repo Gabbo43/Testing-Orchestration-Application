@@ -82,8 +82,26 @@ def test_record_transcript_overwrites_previous_recording(client, db_session, mon
     second = client.post(f"/api/consultations/{booking_id}/transcript", files=fake_audio_upload())
     assert second.json()["text"] == "Second recording."
 
+
+def test_record_transcript_appends_when_requested(client, db_session, monkeypatch):
+    from opdvertex.modules.transcripts.client import TranscriptionClient
+
+    texts = iter(["First segment.", "Second segment."])
+    monkeypatch.setattr(
+        TranscriptionClient, "transcribe", lambda self, audio_bytes, filename: next(texts)
+    )
+
+    booking_id = create_booking_id(client, db_session)
+    login_as_doctor(client, db_session)
+
+    client.post(f"/api/consultations/{booking_id}/transcript", files=fake_audio_upload())
+    second = client.post(
+        f"/api/consultations/{booking_id}/transcript?append=true", files=fake_audio_upload()
+    )
+    assert second.json()["text"] == "First segment. Second segment."
+
     fetched = client.get(f"/api/consultations/{booking_id}/transcript")
-    assert fetched.json()["text"] == "Second recording."
+    assert fetched.json()["text"] == "First segment. Second segment."
 
 
 def test_get_transcript_returns_404_when_none_exists(client, db_session):
