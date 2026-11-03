@@ -103,6 +103,14 @@ human.
    status) and add a comment linking the PR. Leave the final merge decision to
    the human reviewer.
 
+## No shortcuts for small tickets
+
+- These three stages apply to every ticket, however small. A colour change
+  still gets a brainstorm, an approved plan, and tests.
+- Every ticket gets at least one new or updated test that proves its
+  acceptance criteria. For a visual change, use a Vitest component test
+  or a Playwright check of the computed style.
+
 ## Human checkpoints (do not bypass)
 
 - Ambiguous acceptance criteria → ask, don't assume (Stage 1).
