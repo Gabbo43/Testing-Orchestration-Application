@@ -1,7 +1,7 @@
 :root {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
+  --color-primary: #dc2626;
+  --color-primary-hover: #b91c1c;
+  --color-primary-light: #fef2f2;
   --color-text: #1e293b;
   --color-bg: #f1f5f9;
   --color-surface: #ffffff;
@@ -176,6 +176,11 @@ p[role="alert"] {
   padding: 1.5rem;
 }
 
+/* The box sits on --color-bg; the hover shade keeps link text at WCAG AA. */
+.login-box a {
+  color: var(--color-primary-hover);
+}
+
 .login-box h1 {
   margin-top: 0;
 }
@@ -201,7 +206,7 @@ p[role="alert"] {
 
 .tab-active {
   background: var(--color-primary-light);
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-weight: 700;
 }
 
