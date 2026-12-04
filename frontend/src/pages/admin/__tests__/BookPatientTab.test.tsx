@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BookPatientTab from "../BookPatientTab";
 import * as api from "../../../api/client";
 
+// Always in the future: the booking forms reject dates before today (min={today}).
+const VISIT_DATE = `${new Date().getFullYear() + 1}-08-03`;
+const SLOT = `${VISIT_DATE}T09:00:00Z`;
+
 describe("BookPatientTab", () => {
   beforeEach(() => {
     vi.spyOn(api, "getDoctors").mockResolvedValue({
@@ -12,7 +16,7 @@ describe("BookPatientTab", () => {
       entries: [{ doctor_id: "d1", full_name: "Dr. Smith" }],
     });
     vi.spyOn(api, "getDoctorAvailability").mockResolvedValue({
-      slots: ["2026-08-03T09:00:00Z"],
+      slots: [SLOT],
     });
   });
 
@@ -28,10 +32,10 @@ describe("BookPatientTab", () => {
 
   async function chooseDoctorDateAndTime(user: ReturnType<typeof userEvent.setup>) {
     await user.selectOptions(await screen.findByLabelText("Doctor"), "d1");
-    await user.type(screen.getByLabelText("Date"), "2026-08-03");
+    await user.type(screen.getByLabelText("Date"), VISIT_DATE);
     await user.selectOptions(
       await screen.findByLabelText("Time"),
-      "2026-08-03T09:00:00Z"
+      SLOT
     );
   }
 
@@ -61,7 +65,7 @@ describe("BookPatientTab", () => {
       full_name: "Jane Doe",
       doctor_id: "d1",
       doctor_full_name: "Dr. Smith",
-      scheduled_at: "2026-08-03T09:00:00Z",
+      scheduled_at: SLOT,
       reason_for_visit: "Cough",
       status: "scheduled",
       booked_at: "2026-07-02T09:00:00Z",
@@ -85,7 +89,7 @@ describe("BookPatientTab", () => {
         contact_phone: "+1-555-0100",
         contact_email: null,
         doctor_id: "d1",
-        scheduled_at: "2026-08-03T09:00:00Z",
+        scheduled_at: SLOT,
         reason_for_visit: "Cough",
       });
     });
